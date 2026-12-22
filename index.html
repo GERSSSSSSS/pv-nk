@@ -77,6 +77,7 @@ td.n{color:var(--mut);width:28px;text-align:right}
 .ac [data-i]{padding:9px 10px;cursor:pointer;border-bottom:1px solid var(--line)}
 .ac [data-i] span{color:var(--mut)}
 .ac [data-i].on,.ac [data-i]:hover{background:var(--pan)}
+.ac [data-i] small{display:block;color:var(--mut);font-size:13px}
 .ac .src{padding:6px 10px;font-size:12px;color:var(--mut)}
 .todo{color:var(--err);font-size:13px}
 .list small{color:var(--mut);font-size:13px}
@@ -99,7 +100,7 @@ td.n{color:var(--mut);width:28px;text-align:right}
   <div class="hero">
     <div class="grid">
       <label>N° de bon de livraison<input id="blIn" list="blList" placeholder="ex. 82101108 puis Entrée" autocomplete="off" inputmode="text"></label>
-      <label>Client (nom ou n° client)<input id="cliIn" list="cliList" placeholder="Nom de l'établissement ou n° client" autocomplete="off"></label>
+      <label>Client (nom ou n° client)<input id="cliIn" placeholder="ex. chu reims, clinique pasteur, ch troyes, n° client…" autocomplete="off"></label>
     </div>
     <div class="chips" id="blChips"></div>
     <p class="hint" id="autoMsg">Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client (nom ou n° client) : le reste se remplit depuis la base clients.</p>
@@ -116,7 +117,7 @@ td.n{color:var(--mut);width:28px;text-align:right}
 
   <h2>Client <small id="cliState"></small></h2>
   <div class="grid">
-    <label class="wide">Nom du site / établissement<input id="clientNom" list="nomList" autocomplete="off" placeholder="Tape le nom du site : le reste se remplit depuis la base"></label>
+    <label class="wide">Nom du site / établissement<input id="clientNom" autocomplete="off" placeholder="Tape quelques mots du nom ou de la ville : le reste se remplit depuis la base"></label>
     <label>Rue (adresses proposées en tapant)<input id="rue"></label>
     <label>Code postal et ville<input id="cpVille" list="cpList" autocomplete="off" placeholder="Tape le CP, la ville se met seule"></label>
     <label>Numéro de client<input id="numClient" list="numList" autocomplete="off"></label>
@@ -697,7 +698,8 @@ const toIso = v => { v = String(v || '').trim(); let m = /^(\d{1,2})[\/.-](\d{1,
 const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const blCanon = s => { s = String(s || '').trim().toUpperCase().replace(/\s+/g,' '); const d = s.replace(/^BL\s*/,''); return /^\d+$/.test(d) ? 'BL ' + (d.replace(/^0+(?=\d)/,'')) : s; };
 const blKey = s => 'bl-' + norm(blCanon(s)).replace(/^bl/,'').slice(0,150);
-const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+let idSeq = 0; // compteur : deux fiches créées dans la même milliseconde ne peuvent plus recevoir le même identifiant
+const newId = p => p + Date.now().toString(36) + (idSeq++).toString(36) + '-' + Math.random().toString(36).slice(2,7);
 
 /* ---------- Stockage : base locale IndexedDB sur ce PC (repli localStorage) ---------- */
 const COLLS = ['clients','bls','pvs','settings'];
@@ -855,6 +857,69 @@ function refreshPvNum() { if (!pvManual) F('pvNum').value = nextPvNum(); }
 F('pvNum').oninput = () => { pvManual = true; };
 F('datePV').onchange = refreshPvNum;
 
+/* ---------- Recherche d'un établissement par mots (ordre, accents, « de », CHU / centre hospitalier…) ---------- */
+const STOP = new Set(['de','du','des','la','le','les','l','d','et','a','au','aux','en','sur','sous']);
+const words = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+const ABR = [[/centre hospitalier universitaire|\bchu\b|\bchru\b/, ['chu']], [/centre hospitalier regional|\bchr\b|\bchru\b/, ['chr']], [/centre hospitalier|\bch\b|\bchi\b|\bchu\b|\bchr\b|\bchru\b/, ['ch','centre','hospitalier','hopital']], [/\bchu\b|\bchru\b/, ['universitaire']], [/\bchr\b|\bchru\b/, ['regional']],
+  [/\bhopital\b|\bhop\b|\bhospitalier\b/, ['hopital','hop']], [/\bsaint\b|\bst\b/, ['saint','st']], [/\bsainte\b|\bste\b/, ['sainte','ste']], [/\bclinique\b|\bclin\b/, ['clinique']],
+  [/\bpolyclinique\b/, ['clinique']], [/\bgroupe hospitalier\b|\bgh\b|\bghu\b/, ['gh']], [/\behpad\b/, ['ehpad']]];
+let CIDX = null; // index : mots du nom et mots de l'adresse, recalculé quand la base change
+function cliIndex() {
+  if (CIDX) return CIDX;
+  CIDX = Object.entries(S.clients).map(([id, c]) => {
+    const nomTxt = words(c.nom).join(' '), nw = new Set(words(c.nom));
+    ABR.forEach(([re, add]) => { if (re.test(nomTxt)) add.forEach(a => nw.add(a)); });
+    const aw = new Set(words([c.rue, c.cpVille, c.payeur].join(' ')));
+    return { id, c, nw: [...nw], aw: [...aw], num: numKey(c.numClient) };
+  });
+  return CIDX;
+}
+function searchClients(q, max) {
+  const toks = words(q).filter(t => !STOP.has(t));
+  if (!toks.length) return [];
+  const qn = numKey(q), out = [];
+  for (const e of cliIndex()) {
+    let score = 0, ok = true;
+    if (qn && /^\d+$/.test(qn) && e.num === qn) score += 100;
+    for (const t of toks) {
+      if (e.nw.includes(t)) score += 4; else if (e.nw.some(w => w.startsWith(t))) score += 3;
+      else if (e.aw.includes(t) || (t.length >= 3 && e.aw.some(w => w.startsWith(t)))) score += 2;
+      else if (/^\d+$/.test(t) && e.num.startsWith(t)) score += 2; else { ok = false; break; }
+    }
+    if (ok) out.push([score, e]);
+  }
+  out.sort((a, b) => b[0] - a[0] || (a[1].c.nom || '').localeCompare(b[1].c.nom || ''));
+  return { total: out.length, list: out.slice(0, max || 30).map(x => x[1]) };
+}
+function cliPicker(inp, onPick) {
+  const wrap = inp.parentElement; wrap.classList.add('acw');
+  const box = document.createElement('div'); box.className = 'ac'; box.hidden = true; box.setAttribute('role', 'listbox'); wrap.appendChild(box);
+  let items = [], cur = -1, timer = null;
+  const close = () => { box.hidden = true; cur = -1; };
+  const show = res => {
+    box.innerHTML = items.map((e, i) => '<div role="option" data-i="' + i + '"' + (i === cur ? ' class="on"' : '') + '><b>' + esc(e.c.nom) + '</b><small>' + esc([[e.c.rue, e.c.cpVille].filter(Boolean).join(', ') || 'adresse à compléter', e.c.numClient && 'n° ' + e.c.numClient].filter(Boolean).join(' · ')) + '</small></div>').join('')
+      + '<div class="src">' + (items.length ? (res.total > items.length ? res.total + ' établissements trouvés, ' + items.length + ' affichés : ajoute un mot (ville, rue…) pour affiner' : res.total + ' établissement(s) trouvé(s)') : 'Aucun établissement trouvé dans la base : il sera ajouté au moment du PV') + '</div>';
+    box.hidden = false;
+  };
+  let lastRes = null;
+  const run = () => { const q = inp.value.trim(); if (q.length < 2) { items = []; close(); return; } lastRes = searchClients(q, 30); items = lastRes.list || []; cur = items.length ? 0 : -1; show(lastRes); };
+  inp.addEventListener('input', () => { inp.dataset.cid = ''; clearTimeout(timer); timer = setTimeout(run, 120); });
+  inp.addEventListener('focus', () => { if (inp.value.trim().length >= 2 && !inp.dataset.cid) run(); });
+  const pick = e => { inp.dataset.cid = e.id; close(); onPick(e.id, e.c); };
+  box.addEventListener('pointerdown', ev => { const o = ev.target.closest('[data-i]'); ev.preventDefault(); if (o) pick(items[+o.dataset.i]); });
+  inp.addEventListener('keydown', ev => {
+    if (box.hidden) return;
+    if (ev.key === 'Escape') { close(); return; }
+    if (!items.length) return;
+    if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { ev.preventDefault(); cur = (cur + (ev.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length; show(lastRes); }
+    else if (ev.key === 'Enter' && cur >= 0) { ev.preventDefault(); pick(items[cur]); }
+  });
+  inp.addEventListener('blur', () => setTimeout(close, 150));
+}
+function pickClient(id, c) {
+  fillClient(c, true); F('cliIn').dataset.cid = F('clientNom').dataset.cid = id;
+  $('#autoMsg').className = 'hint ok'; $('#autoMsg').textContent = 'Établissement choisi : ' + c.nom + (c.cpVille ? ', ' + c.cpVille : '') + (c.numClient ? ' (n° ' + c.numClient + ')' : '') + '.';
+}
 function fillClient(c, force) {
   const map = {clientNom: c.nom, rue: c.rue, cpVille: c.cpVille, numClient: c.numClient, acheteur: c.acheteur, fonctionAch: c.fonction};
   for (const [k, v] of Object.entries(map)) if (v && (force || !val(k))) F(k).value = v;
@@ -865,9 +930,11 @@ function fillClient(c, force) {
   const manque = [!(c.rue && c.cpVille) && 'l’adresse', !c.acheteur && 'le contact'].filter(Boolean);
   $('#cliState').textContent = manque.length ? 'depuis la base : ' + manque.join(' et ') + ' à compléter, ce sera enregistré dans la fiche pour les prochains PV' : 'depuis la base clients';
 }
-F('cliIn').addEventListener('change', () => { const f = findClient(val('cliIn')); if (f) fillClient(f[1], true); else if (val('cliIn')) { F('clientNom').value = val('cliIn'); $('#cliState').textContent = 'nouveau client, il sera ajouté au carnet'; } });
+cliPicker(F('cliIn'), pickClient); cliPicker(F('clientNom'), pickClient);
+F('cliIn').addEventListener('change', () => { if (F('cliIn').dataset.cid) return; const f = findClient(val('cliIn')); if (f) fillClient(f[1], true); else if (val('cliIn')) { F('clientNom').value = val('cliIn'); $('#cliState').textContent = 'nouveau client, il sera ajouté au carnet'; } });
 
 F('clientNom').addEventListener('change', () => {
+  if (F('clientNom').dataset.cid) return;
   const f = findClient(val('clientNom')); if (!f) { if (val('clientNom')) $('#cliState').textContent = 'site inconnu : il sera ajouté à la base'; return; }
   fillClient(f[1], true); $('#autoMsg').className = 'hint ok'; $('#autoMsg').textContent = 'Site trouvé dans la base : ' + f[1].nom + (f[1].numClient ? ' (n° ' + f[1].numClient + ')' : '') + '.';
 });
@@ -1006,6 +1073,7 @@ function resetForm(keepMsg) {
   $$('#v-pv input[type=radio][value=""],#v-pv input[name=etat][value=ok]').forEach(i => i.checked = true);
   ['preventif','curatif'].forEach(k => F(k).checked = false); F('resBox').hidden = true;
   bls = []; rows = []; pvManual = false;
+  F('cliIn').dataset.cid = F('clientNom').dataset.cid = '';
   F('datePV').value = today(); F('dateMes').value = today(); F('nomNK').value = setting('nom') || '';
   pads.padNK.clear(); pads.padAch.clear(); $('#cliState').textContent = '';
   $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = 'Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client : le reste se remplit depuis le carnet.';
@@ -1028,6 +1096,7 @@ function loadPv(p) {
 /* ---------- Carnet clients ---------- */
 let editCli = null;
 function renderClients() {
+  CIDX = null;
   const q = norm(val('cliSearch'));
   const todo = F('cliTodo').checked, sansAdr = c => !(c.rue && c.cpVille);
   const list = Object.entries(S.clients).filter(([, c]) => (!todo || sansAdr(c)) && (!q || norm(Object.values(c).join(' ')).includes(q))).sort((a, b) => (a[1].nom || '').localeCompare(b[1].nom || ''));
