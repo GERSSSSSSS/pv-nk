@@ -215,7 +215,7 @@ td.n{color:var(--mut);width:28px;text-align:right}
   <p class="hint" id="setMsg"></p>
     <h2>Reprise de données <small>facultatif</small></h2>
   <p class="note">Pas nécessaire au quotidien : la base se remplit en saisissant les clients et les PV. Sert seulement à charger d’un coup une liste existante (fichier Excel ou CSV, export SAP, liste de BL…). Le fichier <b>CUMUL FACTURATIONS</b> (.xlsm, onglet TRI) est reconnu : une fiche par site livré (Ship-To Party = n° client), sans doublon, et les fiches déjà connues sont complétées sans rien écraser. Colonnes reconnues : <b>Client</b>, Adresse ou Rue, CP, Ville, N° client, Acheteur, Fonction, <b>N° BL</b>, N° commande, Date livraison, Désignation, N° série, Service. Une ligne par appareil ou par client, l'ordre des colonnes n'a pas d'importance.</p>
-  <div class="row"><label style="flex:0 0 220px">Secteur à garder (fichier de facturation)<input id="impSect" value="BRAVO" placeholder="vide = tous les secteurs"></label><input type="file" id="impFile" accept=".xlsx,.xlsm,.xls,.csv,.txt"><button class="b" id="expBtn">Exporter tout en Excel</button></div>
+  <div class="row"><label style="flex:0 0 220px">Secteur à garder (facultatif)<input id="impSect" value="" placeholder="vide = toute la France"></label><input type="file" id="impFile" accept=".xlsx,.xlsm,.xls,.csv,.txt"><button class="b" id="expBtn">Exporter tout en Excel</button></div>
   <p class="hint" id="impMsg"></p>
   <p class="note" id="storeNote">Les données du carnet sont enregistrées dans une base locale sur ce PC.</p>
 </section>
@@ -1114,7 +1114,7 @@ F('impFile').onchange = async e => {
     const buf = await file.arrayBuffer(); let wb;
     if (/\.(csv|txt)$/i.test(file.name)) { let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (x) { txt = new TextDecoder('windows-1252').decode(buf); } wb = XLSX.read(txt.replace(/^﻿/, ''), { type: 'string', raw: true }); }
     else wb = XLSX.read(buf, { cellDates: true });
-    if (await importFacturation(wb, msg)) { e.target.value = ''; return; }
+    if (await importClientsSap(wb, msg) || await importFacturation(wb, msg)) { e.target.value = ''; return; }
     let found = null, grid = null;
     for (const sn of wb.SheetNames) { const gr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: true, blankrows: false }); const b = mapHeaders(gr); if (b && (b.hm.nom != null || b.hm.bl != null || b.hm.numClient != null) && (!found || b.n > found.n)) { found = b; grid = gr; } }
     if (!found) throw new Error('aucune colonne « Client », « N° client » ni « N° BL » reconnue');
@@ -1164,6 +1164,50 @@ F('impFile').onchange = async e => {
   } catch (err) { msg.className = 'hint err'; msg.textContent = 'Import impossible : ' + (err.message || err); barMsg(msg.textContent, 'err'); }
   e.target.value = '';
 };
+// Fichier clients SAP « CUSTOMER DATA » (Code SAP, Name1, Street 2, Postal Code, City, SECTEUR) : la référence, avec les adresses.
+// Une fiche par Code SAP. Une fiche déjà connue garde ce que tu as saisi (contact, adresse corrigée) : on ne remplit que les cases vides.
+async function importClientsSap(wb, msg) {
+  const clean = v => String(v ?? '').replace(/\s+/g, ' ').trim();
+  for (const sn of wb.SheetNames) {
+    const gr = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: '', raw: false, blankrows: false });
+    for (let h = 0; h < Math.min(gr.length, 10); h++) {
+      const hd = (gr[h] || []).map(norm), col = (...ks) => { for (const k of ks) { const i = hd.findIndex(x => x === k || x.startsWith(k)); if (i >= 0) return i; } return -1; };
+      const iNum = col('codesap'), iNom = col('name1'); if (iNum < 0 || iNom < 0) continue;
+      const iRue = col('street2', 'street'), iCp = col('postalcode'), iVille = col('city'), iPays = col('country'), iSec = col('secteur');
+      const keep = clean(F('impSect').value).toUpperCase(), seen = new Set(), sites = [];
+      for (const r of gr.slice(h + 1)) {
+        const num = clean(r[iNum]).replace(/\.0+$/, ''), nom = clean(r[iNom]); if (!num || !nom || seen.has(numKey(num))) continue;
+        const secteur = iSec >= 0 ? clean(r[iSec]) : ''; if (keep && secteur.toUpperCase() !== keep) continue;
+        seen.add(numKey(num));
+        const pays = iPays >= 0 ? clean(r[iPays]).toUpperCase() : '', fr = !pays || pays === 'FRANCE' || pays === 'FR';
+        let cp = iCp >= 0 ? clean(r[iCp]) : ''; if (cp === '0') cp = ''; if (fr && /^\d{4}$/.test(cp)) cp = '0' + cp;
+        const ville = iVille >= 0 ? clean(r[iVille]).toUpperCase() : '';
+        sites.push({ num, nom, rue: iRue >= 0 ? clean(r[iRue]) : '', cpVille: [cp, ville].filter(Boolean).join(' ') + (fr || !pays ? '' : ' (' + pays + ')'), secteur });
+      }
+      if (!sites.length) throw new Error(keep ? 'aucun client du secteur « ' + keep + ' » dans ce fichier' : 'fichier clients vide');
+      const byNum = new Map(Object.entries(S.clients).filter(([, c]) => c.numClient).map(([id, c]) => [numKey(c.numClient), id]));
+      const ops = []; let nNew = 0, nUpd = 0, nDel = 0;
+      for (const x of sites) {
+        const id = byNum.get(numKey(x.num));
+        if (id && !id.startsWith('c-sap-')) {
+          const cur = S.clients[id], mix = {...cur};
+          ['nom', 'rue', 'cpVille', 'secteur'].forEach(k => { if (x[k] && !cur[k]) mix[k] = x[k]; });
+          if (JSON.stringify(mix) !== JSON.stringify(cur)) { ops.push(['clients', id, mix]); nUpd++; }
+        } else { ops.push(['clients', 'c-nk-' + x.num, { nom: x.nom, numClient: x.num, rue: x.rue, cpVille: x.cpVille, acheteur: '', fonction: '', secteur: x.secteur }]); nNew++; }
+      }
+      // fiches tirées du fichier de facturation (n° de livraison, sans adresse), jamais complétées ni utilisées : remplacées par ce fichier
+      const used = new Set(Object.values(S.bls).map(b => b.clientId));
+      Object.entries(S.clients).forEach(([id, c]) => { if (id.startsWith('c-sap-') && !c.rue && !c.cpVille && !c.acheteur && !c.fonction && !used.has(id)) { ops.push(['clients', id, null]); nDel++; } });
+      msg.textContent = 'Enregistrement…';
+      await writeMany(ops);
+      msg.className = 'hint ok';
+      msg.textContent = 'Fichier clients SAP reconnu (onglet ' + sn + ') : ' + sites.length + ' clients' + (keep ? ' du secteur ' + keep : '') + '. ' + nNew + ' fiche(s) créée(s), ' + nUpd + ' fiche(s) déjà connue(s) complétée(s) sans rien écraser' + (nDel ? ', ' + nDel + ' ancienne(s) fiche(s) du fichier de facturation retirée(s)' : '') + '.';
+      barMsg(msg.textContent, 'ok'); renderAll();
+      return true;
+    }
+  }
+  return false;
+}
 // Fichier « CUMUL FACTURATIONS » (onglet TRI, export SAP) : une ligne par article facturé, sans adresse.
 // On en tire une fiche par site livré (Ship-To Party = n° client), sans doublon.
 async function importFacturation(wb, msg) {
