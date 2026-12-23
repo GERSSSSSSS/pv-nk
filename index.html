@@ -103,6 +103,7 @@ dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overfl
 dialog::backdrop{background:rgba(10,25,45,.5)}
 dialog h2{margin:0 0 12px;font-size:19px;color:var(--acc)}
 dialog label{margin-bottom:10px}
+#mMsg:empty{display:none}
 dialog .row{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 18px;margin-bottom:-18px}
 dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
 .pj{display:flex;gap:10px;align-items:center;background:var(--pan);border-radius:8px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}
@@ -258,15 +259,14 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
 
 <dialog id="mailDlg" aria-labelledby="mailT">
   <h2 id="mailT" tabindex="-1" autofocus style="outline:0">Envoyer le PV au client</h2>
+  <p class="hint err" id="mSign" style="margin:0 0 6px" hidden>L’acheteur n’a pas encore signé ce PV.</p>
+  <p class="hint" id="mHelp" style="margin:0 0 12px"></p>
   <label>À<input id="mTo" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="adresse du client"></label>
   <label>Copie (ADV)<input id="mCc" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="facultatif"></label>
   <label>Objet<input id="mSub" autocomplete="off"></label>
   <label>Message<textarea id="mBody"></textarea></label>
   <div class="pj"><b>PDF</b><span id="mFile"></span></div>
-  <p class="hint err" id="mSign" hidden>L’acheteur n’a pas encore signé ce PV.</p>
-  <p class="hint" id="mHelp"></p>
-  <p class="hint" id="mMsg" role="status"></p>
-  <div class="row"><button class="b p" id="mSend"></button><button class="b" id="mPlain">Mail sans pièce jointe</button><button class="b" id="mClose">Fermer</button></div>
+  <div class="row"><p class="hint" id="mMsg" role="status" style="flex-basis:100%;margin:0"></p><button class="b p" id="mSend"></button><button class="b" id="mPlain">Mail sans pièce jointe</button><button class="b" id="mClose">Fermer</button></div>
 </dialog>
 
 <script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
