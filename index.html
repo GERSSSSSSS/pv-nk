@@ -180,10 +180,11 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
   </div></div>
 
   <div class="card"><h2><span class="pill">Appareils mis en service</span> <small id="appCount">0 / 20</small></h2>
-  <div class="scroll"><table class="stack" id="appTab">
+  <div class="radios" style="margin-top:0"><label><input type="checkbox" id="sansApp"> PV sans appareils ni numéros de série (une seule page)</label></div>
+  <div id="appBox"><div class="scroll"><table class="stack" id="appTab">
     <thead><tr><th>N°</th><th>Désignation / modèle</th><th>N° de série</th><th>N° BL</th><th>Service / localisation</th><th></th></tr></thead>
     <tbody></tbody></table></div>
-  <div class="row"><button class="b s" id="addRow">Ajouter un appareil</button><span class="hint" style="margin:0">Astuce : colle des lignes copiées d'Excel (désignation, série, BL, service) dans une case Désignation.</span></div></div>
+  <div class="row"><button class="b s" id="addRow">Ajouter un appareil</button><span class="hint" style="margin:0">Astuce : colle des lignes copiées d'Excel (désignation, série, BL, service) dans une case Désignation.</span></div></div></div>
 
   <div class="card"><h2><span class="pill">Signatures</span></h2>
   <div class="sigs">
@@ -456,6 +457,20 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
     while (s > min && font.widthOfTextAtSize(text, s) > width) s -= 0.5;
     return s;
   }
+  // PV sans appareils : on retire l'annexe (page 2) et, page 1, la ligne qui y renvoie avec le « Page 1/2 »
+  // (ce sont les seuls textes du 2e flux de contenu de la page 1 du modèle).
+  function dropAnnex(PDFLib, pdf, form) {
+    const { PDFName, PDFArray } = PDFLib, N = PDFName.of, p1 = pdf.getPage(0), ref2 = pdf.getPage(1).ref;
+    const cont = p1.node.lookup(N('Contents'));
+    if (cont instanceof PDFArray && cont.size() === 2) cont.remove(1);
+    form.getFields().forEach(f => {
+      const ws = f.acroField.getWidgets(), sur2 = ws.map(w => w.P() === ref2);
+      if (sur2.every(Boolean)) return form.removeField(f);
+      const kids = f.acroField.dict.lookup(N('Kids'));
+      if (kids instanceof PDFArray) for (let i = sur2.length - 1; i >= 0; i--) if (sur2[i]) kids.remove(i);
+    });
+    ['Outlines', 'PageMode', 'StructTreeRoot', 'MarkInfo'].forEach(k => pdf.catalog.delete(N(k)));
+  }
   async function fillPV(PDFLib, templateBytes, d) {
     const { PDFDocument, StandardFonts } = PDFLib;
     const pdf = await PDFDocument.load(templateBytes);
@@ -500,6 +515,7 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
     set('SN_Total', rows.filter(r => String(r.serie || '').trim()).length || '');
     const p1 = pdf.getPage(0);
     if (d.duree) p1.drawText(String(d.duree), { x: 258, y: 408, size: 10, font });
+    if (d.sansApp) dropAnnex(PDFLib, pdf, form);
     form.updateFieldAppearances(font);
     async function sig(dataUrl, x) {
       if (!dataUrl) return;
@@ -510,6 +526,7 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
     }
     await sig(d.sigNK, 92); await sig(d.sigAcheteur, 350);
     if (d.flatten) form.flatten();
+    if (d.sansApp) pdf.removePage(1);
     return pdf.save();
   }
   root.fillPV = fillPV;
@@ -1039,7 +1056,9 @@ function renderRows() {
   });
   countRows();
 }
-const countRows = () => { $('#appCount').textContent = rows.filter(r => r.designation || r.serie).length + ' / 20'; };
+const countRows = () => { $('#appCount').textContent = F('sansApp').checked ? 'non repris dans ce PV' : rows.filter(r => r.designation || r.serie).length + ' / 20'; };
+const majSansApp = () => { F('appBox').hidden = F('sansApp').checked; countRows(); };
+F('sansApp').onchange = majSansApp;
 F('addRow').onclick = () => { if (rows.length >= 20) return barMsg('Le PV contient 20 lignes au maximum.', 'err'); rows.push({designation:'', serie:'', bl: bls[bls.length-1] || '', service:''}); renderRows(); $('#appTab tbody tr:last-child input').focus(); };
 $$('input[name=etat]').forEach(r => r.onchange = () => { F('resBox').hidden = !$('input[name=etat][value=reserves]').checked; });
 
@@ -1076,7 +1095,7 @@ function collect() {
     dateLivraison: frDate(val('dateLivraison')), commande: val('commande'), soussigne: val('soussigne'), fonction: val('fonction'), dateMes: frDate(val('dateMes')),
     garantie: radio('garantie'), contrat: radio('contrat'), preventif: F('preventif').checked, curatif: F('curatif').checked, duree: val('duree'),
     etat: radio('etat'), reserve1: radio('etat') === 'reserves' ? val('reserve1') : '', reserve2: radio('etat') === 'reserves' ? val('reserve2') : '',
-    nomNK: val('nomNK'), nomAcheteur: val('nomAcheteur'), appareils: rows.filter(r => r.designation || r.serie).map(r => ({...r})), flatten: F('flatten').checked };
+    nomNK: val('nomNK'), nomAcheteur: val('nomAcheteur'), sansApp: F('sansApp').checked, appareils: F('sansApp').checked ? [] : rows.filter(r => r.designation || r.serie).map(r => ({...r})), flatten: F('flatten').checked };
 }
 // Produit le PDF et l'enregistre dans l'historique. Si rien n'a changé depuis le dernier PV, on reprend le même : pas de deuxième numéro.
 async function buildPv() {
@@ -1211,7 +1230,7 @@ async function persist(d) {
 function resetForm(keepMsg) {
   $$('#v-pv input:not([type=radio]):not([type=checkbox])').forEach(i => i.value = '');
   $$('#v-pv input[type=radio][value=""],#v-pv input[name=etat][value=ok]').forEach(i => i.checked = true);
-  ['preventif','curatif'].forEach(k => F(k).checked = false); F('resBox').hidden = true;
+  ['preventif','curatif','sansApp'].forEach(k => F(k).checked = false); majSansApp(); F('resBox').hidden = true;
   bls = []; rows = []; pvManual = false;
   F('cliIn').dataset.cid = F('clientNom').dataset.cid = F('email').dataset.cli = '';
   F('datePV').value = today(); F('dateMes').value = today(); F('nomNK').value = setting('nom') || '';
@@ -1226,7 +1245,7 @@ function loadPv(p) {
   ['email','clientNom','rue','cpVille','numClient','commande','soussigne','fonction','duree','reserve1','reserve2','nomNK','nomAcheteur'].forEach(k => set(k, p[k]));
   set('dateLivraison', toIso(p.dateLivraison)); set('dateMes', toIso(p.dateMes)); F('cliIn').value = p.clientNom || '';
   [['garantie', p.garantie], ['contrat', p.contrat], ['etat', p.etat || 'ok']].forEach(([n, v]) => { const r = $('input[name=' + n + '][value="' + (v || '') + '"]'); if (r) r.checked = true; });
-  F('preventif').checked = !!p.preventif; F('curatif').checked = !!p.curatif; F('resBox').hidden = p.etat !== 'reserves';
+  F('preventif').checked = !!p.preventif; F('curatif').checked = !!p.curatif; F('sansApp').checked = !!p.sansApp; majSansApp(); F('resBox').hidden = p.etat !== 'reserves';
   bls = (p.bls || []).slice(); rows = (p.appareils || []).map(a => ({...a}));
   const f = findClient(p.clientNom, p.numClient); F('email').dataset.cli = norm(p.clientNom);
   if (f) { if (!val('email')) F('email').value = f[1].email || ''; F('acheteur').value = f[1].acheteur || ''; F('fonctionAch').value = f[1].fonction || ''; }
