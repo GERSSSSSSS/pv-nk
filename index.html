@@ -129,12 +129,13 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
 <section class="view on" id="v-pv">
   <div class="hero">
     <div class="grid">
-      <label>N° de bon de livraison<input id="blIn" list="blList" placeholder="ex. 82101108 puis Entrée" autocomplete="off" inputmode="text"></label>
+      <label>N° de bon de livraison<input id="blIn" list="blList" placeholder="ex. 82101108 (plusieurs : sépare par une virgule)" autocomplete="off" inputmode="text"></label>
       <label>Client (nom ou n° client)<input id="cliIn" placeholder="ex. chu reims, clinique pasteur, ch troyes, n° client…" autocomplete="off"></label>
+    </div>
+    <p class="hint" id="autoMsg">Tape le ou les N° de BL et choisis le client (nom ou n° client) : le reste se remplit depuis la base clients.</p>
+    <div class="grid" style="margin-top:12px">
       <label class="wide">E-mail du client (pour lui envoyer le PV)<input id="email" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ex. prenom.nom@chu-exemple.fr"></label>
     </div>
-    <div class="chips" id="blChips"></div>
-    <p class="hint" id="autoMsg">Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client (nom ou n° client) : le reste se remplit depuis la base clients.</p>
   </div>
   <datalist id="blList"></datalist><datalist id="cliList"></datalist><datalist id="numList"></datalist><datalist id="nomList"></datalist><datalist id="cpList"></datalist>
 
@@ -180,7 +181,7 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
   </div></div>
 
   <div class="card"><h2><span class="pill">Appareils mis en service</span> <small id="appCount">0 / 20</small></h2>
-  <div class="radios" style="margin-top:0"><label><input type="checkbox" id="sansApp"> PV sans appareils ni numéros de série (une seule page)</label></div>
+  <div class="radios" style="margin-top:0"><label><input type="checkbox" id="sansApp" checked> PV sans appareils ni numéros de série (une seule page)</label></div>
   <div id="appBox"><div class="scroll"><table class="stack" id="appTab">
     <thead><tr><th>N°</th><th>Désignation / modèle</th><th>N° de série</th><th>N° BL</th><th>Service / localisation</th><th></th></tr></thead>
     <tbody></tbody></table></div>
@@ -1017,7 +1018,7 @@ cpHelper(F('cpVille')); cpHelper($('#cliForm [data-k=cpVille]'));
 banHelper(F('rue'), F('cpVille')); banHelper($('#cliForm [data-k=rue]'), $('#cliForm [data-k=cpVille]'));
 function addBL(raw) {
   const b = blCanon(raw); if (!b || bls.includes(b)) return;
-  bls.push(b);
+  bls.push(b); if (bls.length === 1) rows.forEach(r => { if (!r.bl) r.bl = b; });
   const rec = S.bls[blKey(b)], msgs = [];
   if (rec) {
     const c = rec.clientId && S.clients[rec.clientId];
@@ -1025,26 +1026,36 @@ function addBL(raw) {
     if (rec.commande) { const cur = val('commande'); if (!cur) F('commande').value = rec.commande; else if (!cur.includes(rec.commande)) F('commande').value = cur + ' / ' + rec.commande; }
     if (rec.dateLivraison && !val('dateLivraison')) F('dateLivraison').value = rec.dateLivraison;
     const have = new Set(rows.map(r => norm(r.serie)).filter(Boolean));
-    (rec.appareils || []).forEach(a => { if (!a.serie || !have.has(norm(a.serie))) { rows = rows.filter(r => r.designation || r.serie); rows.push({designation: a.designation || '', serie: a.serie || '', bl: b, service: a.service || ''}); } });
-    msgs.unshift(b + ' trouvé : ' + (rec.appareils || []).length + ' appareil(s) repris.');
-  } else msgs.push(b + ' inconnu : complète les infos, il sera mémorisé à la génération.');
+    (rec.appareils || []).forEach(a => { if (!a.serie || !have.has(norm(a.serie))) { rows = rows.filter(r => r.designation || r.serie); rows.push({designation: a.designation || '', serie: a.serie || '', bl: b, service: a.service || '', src: b}); } });
+    msgs.unshift(b + ' trouvé dans ta base.' + (F('sansApp').checked ? '' : ' ' + (rec.appareils || []).length + ' appareil(s) repris.'));
+  } else msgs.push(b + ' ajouté au PV. Il n’est pas encore dans ta base : complète le client, il sera mémorisé avec le PV.');
   $('#autoMsg').textContent = msgs.join(' '); $('#autoMsg').className = 'hint ' + (rec ? 'ok' : '');
-  renderChips(); renderRows();
+  renderBlIn(); renderRows();
 }
-F('blIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',' || e.key === ';') { e.preventDefault(); val('blIn').split(/[,;\s]+(?=(?:BL\s*)?\d)/i).forEach(addBL); F('blIn').value = ''; } });
-F('blIn').addEventListener('change', () => { if (val('blIn') && S.bls[blKey(val('blIn'))]) { addBL(val('blIn')); F('blIn').value = ''; } });
-F('blIn').addEventListener('blur', () => { if (val('blIn')) { addBL(val('blIn')); F('blIn').value = ''; } });
-function renderChips() {
-  $('#blChips').innerHTML = bls.map((b, i) => '<span class="chip">' + esc(b) + '<button aria-label="Retirer" data-i="' + i + '">×</button></span>').join('');
-  $$('#blChips button').forEach(x => x.onclick = () => { bls.splice(+x.dataset.i, 1); renderChips(); renderRows(); });
+// La case fait foi : ce qui y est écrit est ce qui figure sur le PV. Accepte « 82101108 », « BL n° 82101108 », plusieurs numéros séparés par virgule ou espace.
+const parseBls = t => [...new Set(String(t || '').replace(/\bBL[\s.:-]*(?:n\s*[°ºo]?[\s.:-]*)?(?=\d)/gi, ',').replace(/(\d)\s+(?=\d)/g, '$1,').split(/[,;\n]+/).map(blCanon).filter(Boolean))];
+function readBls() {
+  const next = parseBls(val('blIn')), out = bls.filter(b => !next.includes(b));
+  if (out.length) { // numéro corrigé ou effacé : on retire les appareils venus de ce BL, on garde ceux saisis à la main
+    bls = bls.filter(b => next.includes(b)); rows = rows.filter(r => !out.includes(r.src)); rows.forEach(r => { if (out.includes(r.bl)) r.bl = ''; });
+    $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = out.join(', ') + ' retiré du PV.';
+  }
+  next.forEach(addBL);
+  if (bls.length === 1) rows.forEach(r => { if (!r.bl) r.bl = bls[0]; });
+  bls.sort((a, b) => next.indexOf(a) - next.indexOf(b));
+  renderBlIn(); if (out.length) renderRows();
 }
+function renderBlIn() { F('blIn').value = bls.join(', '); }
+F('blIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); readBls(); } });
+F('blIn').addEventListener('change', readBls);
+F('blIn').addEventListener('blur', () => { if (val('blIn') !== bls.join(', ')) readBls(); });
 function renderRows() {
   if (!rows.length) rows.push({designation:'', serie:'', bl: bls[0] || '', service:''});
   const opts = r => [''].concat(bls, r.bl && !bls.includes(r.bl) ? [r.bl] : []).map(b => '<option' + (b === r.bl ? ' selected' : '') + '>' + esc(b) + '</option>').join('');
   $('#appTab tbody').innerHTML = rows.map((r, i) => '<tr data-i="' + i + '"><td class="n">' + (i+1) + '</td><td><input data-k="designation" value="' + esc(r.designation) + '"></td><td><input data-k="serie" value="' + esc(r.serie) + '"></td><td><select data-k="bl">' + opts(r) + '</select></td><td><input data-k="service" value="' + esc(r.service) + '"></td><td><button class="b s d" aria-label="Supprimer la ligne">×</button></td></tr>').join('');
   $$('#appTab tbody tr').forEach(tr => {
     const i = +tr.dataset.i;
-    tr.querySelectorAll('[data-k]').forEach(el => { el.oninput = el.onchange = () => { rows[i][el.dataset.k] = el.value; countRows(); }; });
+    tr.querySelectorAll('[data-k]').forEach(el => { el.oninput = el.onchange = () => { rows[i][el.dataset.k] = el.value; delete rows[i].src; countRows(); }; });
     tr.querySelector('[data-k=designation]').addEventListener('paste', e => {
       const t = (e.clipboardData || window.clipboardData).getData('text');
       if (!/[\t\n]/.test(t)) return; e.preventDefault();
@@ -1095,16 +1106,16 @@ function collect() {
     dateLivraison: frDate(val('dateLivraison')), commande: val('commande'), soussigne: val('soussigne'), fonction: val('fonction'), dateMes: frDate(val('dateMes')),
     garantie: radio('garantie'), contrat: radio('contrat'), preventif: F('preventif').checked, curatif: F('curatif').checked, duree: val('duree'),
     etat: radio('etat'), reserve1: radio('etat') === 'reserves' ? val('reserve1') : '', reserve2: radio('etat') === 'reserves' ? val('reserve2') : '',
-    nomNK: val('nomNK'), nomAcheteur: val('nomAcheteur'), sansApp: F('sansApp').checked, appareils: F('sansApp').checked ? [] : rows.filter(r => r.designation || r.serie).map(r => ({...r})), flatten: F('flatten').checked };
+    nomNK: val('nomNK'), nomAcheteur: val('nomAcheteur'), sansApp: F('sansApp').checked, appareils: F('sansApp').checked ? [] : rows.filter(r => r.designation || r.serie).map(({src, ...r}) => r), flatten: F('flatten').checked };
 }
 // Produit le PDF et l'enregistre dans l'historique. Si rien n'a changé depuis le dernier PV, on reprend le même : pas de deuxième numéro.
 async function buildPv() {
-  const d = collect(), sigs = { sigNK: pads.padNK.get(), sigAcheteur: pads.padAch.get() };
+  readBls(); const d = collect(), sigs = { sigNK: pads.padNK.get(), sigAcheteur: pads.padAch.get() };
   const { pvNum, email, ...reste } = d, key = JSON.stringify([reste, sigs]);
   if (lastPdf && lastPdf.key === key && !pvManual) return lastPdf;
   const stop = t => { barMsg(t, 'err'); return null; };
   if (!d.clientNom) return stop('Indique au moins le client.');
-  if (!d.bls.length) return stop('Ajoute au moins un N° de BL.');
+  if (!d.bls.length) { F('blIn').focus(); return stop('Ajoute au moins un N° de BL.'); }
   if (!d.pvNum) return stop('Le N° de PV est vide.');
   barMsg('Génération du PDF…');
   let bytes;
@@ -1230,13 +1241,13 @@ async function persist(d) {
 function resetForm(keepMsg) {
   $$('#v-pv input:not([type=radio]):not([type=checkbox])').forEach(i => i.value = '');
   $$('#v-pv input[type=radio][value=""],#v-pv input[name=etat][value=ok]').forEach(i => i.checked = true);
-  ['preventif','curatif','sansApp'].forEach(k => F(k).checked = false); majSansApp(); F('resBox').hidden = true;
+  ['preventif','curatif'].forEach(k => F(k).checked = false); F('sansApp').checked = true; majSansApp(); F('resBox').hidden = true;
   bls = []; rows = []; pvManual = false;
   F('cliIn').dataset.cid = F('clientNom').dataset.cid = F('email').dataset.cli = '';
   F('datePV').value = today(); F('dateMes').value = today(); F('nomNK').value = setting('nom') || '';
   pads.padNK.clear(); pads.padAch.clear(); $('#cliState').textContent = '';
-  $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = 'Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client : le reste se remplit depuis le carnet.';
-  refreshPvNum(); renderChips(); renderRows(); if (!keepMsg) barMsg('Prêt.');
+  $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = 'Tape le ou les N° de BL et choisis le client : le reste se remplit depuis la base clients.';
+  refreshPvNum(); renderBlIn(); renderRows(); if (!keepMsg) barMsg('Prêt.');
 }
 F('resetBtn').onclick = () => resetForm();
 function loadPv(p) {
@@ -1249,7 +1260,7 @@ function loadPv(p) {
   bls = (p.bls || []).slice(); rows = (p.appareils || []).map(a => ({...a}));
   const f = findClient(p.clientNom, p.numClient); F('email').dataset.cli = norm(p.clientNom);
   if (f) { if (!val('email')) F('email').value = f[1].email || ''; F('acheteur').value = f[1].acheteur || ''; F('fonctionAch').value = f[1].fonction || ''; }
-  refreshPvNum(); renderChips(); renderRows();
+  refreshPvNum(); renderBlIn(); renderRows();
   $('nav button[data-v=pv]').click(); barMsg('PV ' + p.pvNum + ' rechargé : nouveau numéro attribué, signatures à refaire.');
 }
 
