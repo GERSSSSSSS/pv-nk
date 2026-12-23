@@ -10,28 +10,43 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PV NK">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#1565c0">
+<meta name="theme-color" content="#126ab2">
 <meta name="claude:search" content="Outil de saisie qui génère un procès-verbal de mise en service au format PDF à partir d'un numéro de bon de livraison et d'un client. On tape le BL, l'adresse, l'acheteur et les appareils se remplissent depuis un carnet clients, on signe au doigt puis on télécharge le PDF. Sobre, une colonne, pensé pour tablette.">
 <style>
 /* VOICE: clinique, calme, outil de terrain.
-   IDEA: le formulaire papier du PV, rendu en une colonne qui se remplit toute seule.
-   PICTURE: le formulaire lui-même, avec un pavé de signature large.
-   COLOUR and TYPE: blanc, encre #14202b, bleu #1565c0 du formulaire, panneaux #eef3f8 ; IBM Plex Sans.
-   LAYOUT: onglets en haut, formulaire 860px, bouton Générer collant en bas. */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1720);--ink:light-dark(#14202b,#e6edf3);--mut:light-dark(#5b6b7a,#9aa9b7);--pan:light-dark(#eef3f8,#18232f);--line:light-dark(#d5dee8,#2a3846);--acc:light-dark(#1565c0,#5aa2f0);--ok:light-dark(#1b7a3d,#5cc98a);--err:light-dark(#b3261e,#f28b82);--field:light-dark(#fff,#111b25)}
+   IDEA: le PV papier Nihon Kohden à l'écran : bandeaux bleus en biais, logo, titres en pastille sur des cadres bleus.
+   COLOUR and TYPE: bleu du logo #126ab2, bleu clair des bandeaux #8fb4d9, panneaux #e4eefa ; police système.
+   LAYOUT: bandeau et logo, onglets bleus collants, formulaire 900px, bouton Générer collant en bas. */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1720);--ink:light-dark(#14202b,#e6edf3);--mut:light-dark(#5b6b7a,#9aa9b7);--pan:light-dark(#e9f1fb,#18232f);--line:light-dark(#d5dee8,#2a3846);--brand:#126ab2;--brand2:light-dark(#8fb4d9,#3d6c99);--acc:light-dark(#126ab2,#6db0f2);--ok:light-dark(#1b7a3d,#5cc98a);--err:light-dark(#b3261e,#f28b82);--field:light-dark(#fff,#111b25)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-header{padding:calc(20px + env(safe-area-inset-top)) max(4vw,16px) 0;max-width:900px;margin:auto}
-h1{font-size:30px;line-height:1.1;margin:0 0 4px;font-weight:600;text-wrap:balance}
+header{padding:0}
+.deco{display:flex;height:16px;gap:0;overflow:hidden}
+.deco i{display:block;background:var(--brand);width:42%;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.deco i+i{background:var(--brand2);width:auto;flex:1;height:6px;margin-left:-2px;clip-path:polygon(3px 0,100% 0,100% 100%,0 100%)}
+.head{max-width:900px;margin:auto;padding:16px max(4vw,16px) 14px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.head>div:first-child{flex:1 1 300px}
+.logo{flex:none;width:236px;aspect-ratio:473/62;background:light-dark(#126ab2,#fff);-webkit-mask:var(--logo) center/contain no-repeat;mask:var(--logo) center/contain no-repeat}
+h1{font-size:26px;line-height:1.1;margin:0 0 4px;font-weight:700;color:var(--acc);text-wrap:balance}
 .sub{color:var(--mut);font-size:14px;margin:0}
-nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-top:16px;border-bottom:1px solid var(--line)}
-nav button{flex:none;border:0;background:none;color:var(--mut);font:inherit;font-weight:500;padding:10px 14px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer}
-nav button[aria-selected=true]{color:var(--acc);border-bottom-color:var(--acc)}
+nav{position:sticky;top:0;z-index:20;background:var(--brand);padding-top:env(safe-area-inset-top)}
+nav>div{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:900px;margin:auto;padding:6px max(4vw,16px) 0}
+nav button{flex:none;border:0;background:none;color:#fff;font:inherit;font-weight:500;padding:10px 16px;min-height:44px;border-radius:8px 8px 0 0;cursor:pointer}
+nav button:hover{background:rgba(255,255,255,.14)}
+nav button:focus-visible{outline-color:#fff;outline-offset:-4px}
+nav button[aria-selected=true]{background:var(--bg);color:var(--acc);font-weight:600}
+nav button[aria-selected=true]:focus-visible{outline-color:var(--acc)}
 main{max-width:900px;margin:auto;padding:8px max(4vw,16px) 120px}
 section.view{display:none}section.view.on{display:block}
-h2{font-size:19px;margin:28px 0 10px;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+h2{font-size:16px;margin:28px 0 12px;font-weight:600;display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap}
+h2 .pill{background:var(--brand);color:#fff;border-radius:999px;padding:6px 22px;line-height:1.3}
+h2 small:empty{display:none}
+.card{border:1.5px solid var(--brand);border-radius:10px;padding:0 16px 16px;margin-top:36px}
+.card>h2{margin:-18px 0 12px}
+.card>h2 small{background:var(--bg);padding:2px 8px}
+.card>h2 #cliState{flex-basis:100%;padding:0}
 h2 small{font-weight:400;color:var(--mut);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px 14px}
 label{display:block;font-size:13px;color:var(--mut)}
@@ -51,11 +66,13 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .radios input{min-height:0;width:20px;height:20px;margin:0}
 .rlab{font-size:14px;color:var(--mut);min-width:200px}
 button.b{font:inherit;font-weight:500;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 14px;min-height:44px;cursor:pointer}
-button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+button.p{background:var(--brand);border-color:var(--brand);color:#fff}
+button.b:hover{border-color:var(--brand)}button.p:hover{background:#0e5894}
 button.d{color:var(--err)}
 button.s{min-height:36px;padding:5px 10px;font-size:14px}
 table{width:100%;border-collapse:collapse;font-size:15px}
-th{text-align:left;font-weight:500;color:var(--mut);font-size:13px;padding:6px 4px;border-bottom:1px solid var(--line)}
+th{text-align:left;font-weight:600;color:#fff;background:var(--brand);font-size:13px;padding:7px 8px}
+.list td{padding-inline:8px}tbody tr:nth-child(even){background:light-dark(#f4f8fd,#141e29)}
 td{padding:4px;border-bottom:1px solid var(--line);vertical-align:middle}
 td input,td select{width:100%;min-height:40px;padding:6px 8px;font-size:15px}
 td.n{color:var(--mut);width:28px;text-align:right}
@@ -65,13 +82,15 @@ td.n{color:var(--mut);width:28px;text-align:right}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 .pad span{position:absolute;left:12px;bottom:8px;font-size:13px;color:#8a97a5;pointer-events:none}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
-.bar{position:fixed;left:0;right:0;bottom:0;background:light-dark(rgba(255,255,255,.95),rgba(15,23,32,.95));border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
-.bar>div{max-width:900px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar .deco{position:absolute;left:0;right:0;top:-5px;height:5px;max-width:none;margin:0;padding:0;gap:0;flex-wrap:nowrap;align-items:stretch;transform:scaleX(-1)}
+.bar .deco i+i{height:5px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom))}
+.bar>.in{max-width:900px;margin:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .bar .msg{flex:1;font-size:14px;color:var(--mut);min-width:200px}
 .note{background:var(--pan);border-radius:8px;padding:10px 14px;font-size:14px;margin:12px 0}
 .empty{color:var(--mut);padding:18px 4px;font-size:15px}
 .scroll{overflow-x:auto}
-@media(max-width:600px){h1{font-size:24px}.bar>div{gap:6px}.bar .msg{flex-basis:100%;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bar button{flex:1;padding:8px}main{padding-bottom:160px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.n{padding-inline-start:0;width:auto;text-align:left}}
+@media(max-width:600px){h1{font-size:21px}.bar>.in{gap:6px}.head{padding-block:12px 10px}.logo{width:190px;order:-1}.head>div:first-child{flex-basis:100%}dialog textarea{min-height:130px}.deco{height:12px}.card{padding:0 12px 12px}.bar .msg{flex-basis:100%;font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bar button{flex:1;padding:8px}main{padding-bottom:160px}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.n{padding-inline-start:0;width:auto;text-align:left}}
 .acw{position:relative}
 .ac{position:absolute;z-index:30;left:0;right:0;top:100%;margin-top:2px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:330px;overflow:auto;font-size:15px}
 .ac [data-i]{padding:9px 10px;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -80,42 +99,53 @@ td.n{color:var(--mut);width:28px;text-align:right}
 .ac [data-i] small{display:block;color:var(--mut);font-size:13px}
 .ac .src{padding:6px 10px;font-size:12px;color:var(--mut)}
 .todo{color:var(--err);font-size:13px}
+dialog{width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:0;border-top:8px solid var(--brand);border-radius:10px;padding:18px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,25,45,.5)}
+dialog h2{margin:0 0 12px;font-size:19px;color:var(--acc)}
+dialog label{margin-bottom:10px}
+dialog .row{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 18px;margin-bottom:-18px}
+dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
+.pj{display:flex;gap:10px;align-items:center;background:var(--pan);border-radius:8px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}
+.pj b{flex:none;background:var(--brand);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px}
 .list small{color:var(--mut);font-size:13px}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</style><style>:root{--logo:url("data:image/png;base64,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")}</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
-  <h1>PV de mise en service</h1>
-  <p class="sub" id="sync">Chargement de la base…</p>
-  <nav role="tablist">
+  <div class="deco" aria-hidden="true"><i></i><i></i></div>
+  <div class="head"><div><h1>PV de mise en service</h1>
+  <p class="sub" id="sync">Chargement de la base…</p></div>
+  <div class="logo" role="img" aria-label="Nihon Kohden"></div></div>
+</header>
+  <nav><div role="tablist">
     <button role="tab" data-v="pv" aria-selected="true">Nouveau PV</button>
     <button role="tab" data-v="clients">Base clients</button>
     <button role="tab" data-v="bls">Livraisons (BL)</button>
     <button role="tab" data-v="hist">Historique</button>
     <button role="tab" data-v="reglages">Réglages</button>
-  </nav>
-</header>
+  </div></nav>
 <main>
 <section class="view on" id="v-pv">
   <div class="hero">
     <div class="grid">
       <label>N° de bon de livraison<input id="blIn" list="blList" placeholder="ex. 82101108 puis Entrée" autocomplete="off" inputmode="text"></label>
       <label>Client (nom ou n° client)<input id="cliIn" placeholder="ex. chu reims, clinique pasteur, ch troyes, n° client…" autocomplete="off"></label>
+      <label class="wide">E-mail du client (pour lui envoyer le PV)<input id="email" type="text" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ex. prenom.nom@chu-exemple.fr"></label>
     </div>
     <div class="chips" id="blChips"></div>
     <p class="hint" id="autoMsg">Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client (nom ou n° client) : le reste se remplit depuis la base clients.</p>
   </div>
   <datalist id="blList"></datalist><datalist id="cliList"></datalist><datalist id="numList"></datalist><datalist id="nomList"></datalist><datalist id="cpList"></datalist>
 
-  <h2>En-tête du PV</h2>
+  <div class="card"><h2><span class="pill">En-tête du PV</span></h2>
   <div class="grid">
     <label>N° de PV<input id="pvNum"></label>
     <label>Date du PV<input id="datePV" type="date"></label>
     <label>Numéro de commande<input id="commande"></label>
     <label>Date de livraison<input id="dateLivraison" type="date"></label>
-  </div>
+  </div></div>
 
-  <h2>Client <small id="cliState"></small></h2>
+  <div class="card"><h2><span class="pill">Client</span> <small id="cliState"></small></h2>
   <div class="grid">
     <label class="wide">Nom du site / établissement<input id="clientNom" autocomplete="off" placeholder="Tape quelques mots du nom ou de la ville : le reste se remplit depuis la base"></label>
     <label>Rue (adresses proposées en tapant)<input id="rue"></label>
@@ -124,9 +154,9 @@ td.n{color:var(--mut);width:28px;text-align:right}
     <label>Contact principal (acheteur)<input id="acheteur"></label>
     <label>Fonction du contact<input id="fonctionAch"></label>
   </div>
-  <div class="radios"><label><input type="checkbox" id="memCli" checked> Enregistrer ou mettre à jour ce client dans la base clients</label></div>
+  <div class="radios"><label><input type="checkbox" id="memCli" checked> Enregistrer ou mettre à jour ce client dans la base clients</label></div></div>
 
-  <h2>Mise en service</h2>
+  <div class="card"><h2><span class="pill">Mise en service</span></h2>
   <div class="grid">
     <label>Je soussigné<input id="soussigne"></label>
     <label>Fonction<input id="fonction"></label>
@@ -137,24 +167,24 @@ td.n{color:var(--mut);width:28px;text-align:right}
   <div class="radios"><span class="rlab">Contrat de maintenance</span>
     <label><input type="radio" name="contrat" value="oui"> Oui</label><label><input type="radio" name="contrat" value="non"> Non</label><label><input type="radio" name="contrat" value="" checked> Non renseigné</label>
     <label><input type="checkbox" id="preventif"> Préventif</label><label><input type="checkbox" id="curatif"> Curatif</label>
-    <label style="gap:6px">Durée <input id="duree" inputmode="numeric" style="width:70px;min-height:38px;padding:4px 8px"> ans</label></div>
+    <label style="gap:6px">Durée <input id="duree" inputmode="numeric" style="width:70px;min-height:38px;padding:4px 8px"> ans</label></div></div>
 
-  <h2>Installation</h2>
+  <div class="card"><h2><span class="pill">Installation</span></h2>
   <div class="radios">
     <label><input type="radio" name="etat" value="ok" checked> Installé, mis en service et opérationnel</label>
     <label><input type="radio" name="etat" value="reserves"> Installé et mis en service avec réserves</label></div>
   <div class="grid" id="resBox" hidden>
     <label class="wide">Réserves (ligne 1)<input id="reserve1"></label>
     <label class="wide">Réserves (ligne 2)<input id="reserve2"></label>
-  </div>
+  </div></div>
 
-  <h2>Appareils mis en service <small id="appCount">0 / 20</small></h2>
+  <div class="card"><h2><span class="pill">Appareils mis en service</span> <small id="appCount">0 / 20</small></h2>
   <div class="scroll"><table class="stack" id="appTab">
     <thead><tr><th>N°</th><th>Désignation / modèle</th><th>N° de série</th><th>N° BL</th><th>Service / localisation</th><th></th></tr></thead>
     <tbody></tbody></table></div>
-  <div class="row"><button class="b s" id="addRow">Ajouter un appareil</button><span class="hint" style="margin:0">Astuce : colle des lignes copiées d'Excel (désignation, série, BL, service) dans une case Désignation.</span></div>
+  <div class="row"><button class="b s" id="addRow">Ajouter un appareil</button><span class="hint" style="margin:0">Astuce : colle des lignes copiées d'Excel (désignation, série, BL, service) dans une case Désignation.</span></div></div>
 
-  <h2>Signatures</h2>
+  <div class="card"><h2><span class="pill">Signatures</span></h2>
   <div class="sigs">
     <div><label>Pour Nihon Kohden France : nom<input id="nomNK"></label>
       <div class="pad"><canvas id="padNK"></canvas><span>Signer ici</span></div>
@@ -163,11 +193,12 @@ td.n{color:var(--mut);width:28px;text-align:right}
       <div class="pad"><canvas id="padAch"></canvas><span>Signer ici</span></div>
       <div class="row"><button class="b s" data-clear="padAch">Effacer</button></div></div>
   </div>
-  <div class="radios"><label><input type="checkbox" id="flatten" checked> Verrouiller le PDF (champs non modifiables, recommandé pour l'envoi)</label></div>
+  <div class="radios"><label><input type="checkbox" id="flatten" checked> Verrouiller le PDF (champs non modifiables, recommandé pour l'envoi)</label></div></div>
+
 </section>
 
 <section class="view" id="v-clients">
-  <h2>Base clients <small id="cliN"></small></h2>
+  <h2><span class="pill">Base clients</span> <small id="cliN"></small></h2>
   <div class="hero" id="fileBox" style="margin-top:0">
     <b>Fichier base de données</b> <span id="fileState" class="hint" style="display:block;margin:2px 0 0">Aucun fichier base relié pour l’instant.</span>
     <div class="row"><button class="b p" id="fileNew">Créer le fichier base</button><button class="b" id="fileOpen">Ouvrir un fichier base</button><button class="b" id="fileSave" hidden>Enregistrer le fichier base</button><button class="b" id="fileReco" hidden>Reconnecter le fichier base</button><input type="file" id="fileIn" accept=".sqlite,.db,.sqlite3" hidden></div>
@@ -183,38 +214,39 @@ td.n{color:var(--mut);width:28px;text-align:right}
       <label>Numéro de client<input data-k="numClient" autocomplete="off"></label>
       <label>Rue (adresses proposées en tapant)<input data-k="rue"></label><label>Code postal et ville<input data-k="cpVille" list="cpList" autocomplete="off" placeholder="Tape le CP, la ville se met seule"></label>
       <label>Contact principal<input data-k="acheteur"></label><label>Fonction du contact<input data-k="fonction"></label>
-      <label>Client facturé (donneur d’ordre)<input data-k="payeur"></label><label>Secteur<input data-k="secteur"></label>
+      <label>E-mail<input data-k="email" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off"></label><label>Client facturé (donneur d’ordre)<input data-k="payeur"></label><label>Secteur<input data-k="secteur"></label>
     </div>
     <div class="row"><button class="b p" id="saveCli">Enregistrer</button><button class="b" id="cancelCli">Annuler</button><button class="b d" id="delCli">Supprimer</button></div>
     <p class="hint" id="cliMsg"></p>
   </div>
   <div class="scroll"><table class="stack list" id="cliTab"><thead><tr><th>Client</th><th>Adresse</th><th>N° client</th><th>Contact principal</th></tr></thead><tbody></tbody></table></div>
-  <h2>Base locale <small id="dbState"></small></h2>
+  <h2><span class="pill">Base locale</span> <small id="dbState"></small></h2>
   <p class="note">Le carnet (clients, BL, historique, réglages) est enregistré dans une base de données <b>sur cet appareil uniquement</b>. Rien n’est envoyé sur Internet, sauf le texte tapé dans le champ Rue, transmis à la Base Adresse Nationale (service public gratuit) pour proposer des adresses. Pense à faire une sauvegarde de temps en temps : elle crée un fichier que tu ranges où tu veux (dossier perso, clé USB, serveur de l’entreprise). « Partager le carnet » crée un fichier avec seulement les clients et les BL, <b>sans ta signature, ton nom ni ton historique de PV</b>, à transmettre à un collègue par un canal interne.</p>
   <div class="row"><button class="b" id="bakBtn">Sauvegarder la base (fichier)</button><button class="b" id="shareBtn">Partager le carnet avec un collègue</button><button class="b" id="restBtn">Restaurer une sauvegarde ou un carnet reçu</button><input type="file" id="restFile" accept=".json" hidden></div>
   <p class="hint" id="bakMsg"></p>
 </section>
 
 <section class="view" id="v-bls">
-  <h2>Livraisons connues <small id="blN"></small></h2>
+  <h2><span class="pill">Livraisons connues</span> <small id="blN"></small></h2>
   <input id="blSearch" placeholder="Rechercher un BL, un client, une commande" style="width:100%">
   <div class="scroll"><table class="stack list" id="blTab"><thead><tr><th>N° BL</th><th>Client</th><th>Commande</th><th>Livraison</th><th>Appareils</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="view" id="v-hist">
-  <h2>PV générés <small id="histN"></small></h2>
+  <h2><span class="pill">PV générés</span> <small id="histN"></small></h2>
   <div class="scroll"><table class="stack list" id="histTab"><thead><tr><th>N° PV</th><th>Date</th><th>Client</th><th>BL</th><th></th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="view" id="v-reglages">
-  <h2>Réglages</h2>
+  <h2><span class="pill">Réglages</span></h2>
   <div class="grid">
     <label>Ton nom (signataire Nihon Kohden)<input id="setNom" placeholder="NOM Prénom"></label>
     <label>Format du N° de PV<select id="setFmt"><option value="date">Date du PV (AAAAMMJJ)</option><option value="dateSeq">Date + compteur (AAAAMMJJ-1)</option></select></label>
+    <label>E-mail de l’ADV, en copie des PV envoyés (facultatif)<input id="setAdv" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="vide = pas de copie"></label>
   </div>
   <div class="row"><button class="b p" id="saveSet">Enregistrer</button><button class="b d" id="delSig">Oublier ma signature</button></div>
   <p class="hint" id="setMsg"></p>
-    <h2>Reprise de données <small>facultatif</small></h2>
+    <h2><span class="pill">Reprise de données</span> <small>facultatif</small></h2>
   <p class="note">Pas nécessaire au quotidien : la base se remplit en saisissant les clients et les PV. Sert seulement à charger d’un coup une liste existante (fichier Excel ou CSV, export SAP, liste de BL…). Le fichier <b>CUMUL FACTURATIONS</b> (.xlsm, onglet TRI) est reconnu : une fiche par site livré (Ship-To Party = n° client), sans doublon, et les fiches déjà connues sont complétées sans rien écraser. Colonnes reconnues : <b>Client</b>, Adresse ou Rue, CP, Ville, N° client, Acheteur, Fonction, <b>N° BL</b>, N° commande, Date livraison, Désignation, N° série, Service. Une ligne par appareil ou par client, l'ordre des colonnes n'a pas d'importance.</p>
   <div class="row"><label style="flex:0 0 220px">Secteur à garder (facultatif)<input id="impSect" value="" placeholder="vide = toute la France"></label><input type="file" id="impFile" accept=".xlsx,.xlsm,.xls,.csv,.txt"><button class="b" id="expBtn">Exporter tout en Excel</button></div>
   <p class="hint" id="impMsg"></p>
@@ -222,7 +254,20 @@ td.n{color:var(--mut);width:28px;text-align:right}
 </section>
 </main>
 
-<div class="bar"><div><span class="msg" id="barMsg">Prêt.</span><button class="b" id="resetBtn">Nouveau PV vierge</button><button class="b p" id="genBtn">Générer le PV (PDF)</button></div></div>
+<div class="bar"><div class="deco" aria-hidden="true"><i></i><i></i></div><div class="in"><span class="msg" id="barMsg">Prêt.</span><button class="b" id="resetBtn">Nouveau PV vierge</button><button class="b" id="genBtn">Générer le PV (PDF)</button><button class="b p" id="mailBtn">Envoyer par mail</button></div></div>
+
+<dialog id="mailDlg" aria-labelledby="mailT">
+  <h2 id="mailT" tabindex="-1" autofocus style="outline:0">Envoyer le PV au client</h2>
+  <label>À<input id="mTo" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="adresse du client"></label>
+  <label>Copie (ADV)<input id="mCc" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="facultatif"></label>
+  <label>Objet<input id="mSub" autocomplete="off"></label>
+  <label>Message<textarea id="mBody"></textarea></label>
+  <div class="pj"><b>PDF</b><span id="mFile"></span></div>
+  <p class="hint err" id="mSign" hidden>L’acheteur n’a pas encore signé ce PV.</p>
+  <p class="hint" id="mHelp"></p>
+  <p class="hint" id="mMsg" role="status"></p>
+  <div class="row"><button class="b p" id="mSend"></button><button class="b" id="mPlain">Mail sans pièce jointe</button><button class="b" id="mClose">Fermer</button></div>
+</dialog>
 
 <script>!function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"function"==typeof define&&define.amd?define(["exports"],e):e((t=t||self).PDFLib={})}(this,(function(t){"use strict";
 /*! *****************************************************************************
@@ -920,22 +965,30 @@ function pickClient(id, c) {
   fillClient(c, true); F('cliIn').dataset.cid = F('clientNom').dataset.cid = id;
   $('#autoMsg').className = 'hint ok'; $('#autoMsg').textContent = 'Établissement choisi : ' + c.nom + (c.cpVille ? ', ' + c.cpVille : '') + (c.numClient ? ' (n° ' + c.numClient + ')' : '') + '.';
 }
+// L'adresse mail suit le client : si on change d'établissement, celle du précédent ne doit pas rester (le PV partirait au mauvais client).
+function mailForClient(nom, email) {
+  const el = F('email');
+  if (email) el.value = email; else if (el.value && el.dataset.cli && el.dataset.cli !== norm(nom)) el.value = '';
+  el.dataset.cli = norm(nom);
+}
+F('email').addEventListener('input', () => { F('email').dataset.cli = norm(val('clientNom')); });
 function fillClient(c, force) {
   const map = {clientNom: c.nom, rue: c.rue, cpVille: c.cpVille, numClient: c.numClient, acheteur: c.acheteur, fonctionAch: c.fonction};
   for (const [k, v] of Object.entries(map)) if (v && (force || !val(k))) F(k).value = v;
   if (c.acheteur && (force || !val('soussigne'))) F('soussigne').value = c.acheteur;
   if (c.fonction && (force || !val('fonction'))) F('fonction').value = c.fonction;
   if (c.acheteur && (force || !val('nomAcheteur'))) F('nomAcheteur').value = c.acheteur;
+  if (force) mailForClient(c.nom, c.email); else if (c.email && !val('email')) mailForClient(c.nom, c.email);
   F('cliIn').value = c.nom || '';
   const manque = [!(c.rue && c.cpVille) && 'l’adresse', !c.acheteur && 'le contact'].filter(Boolean);
   $('#cliState').textContent = manque.length ? 'depuis la base : ' + manque.join(' et ') + ' à compléter, ce sera enregistré dans la fiche pour les prochains PV' : 'depuis la base clients';
 }
 cliPicker(F('cliIn'), pickClient); cliPicker(F('clientNom'), pickClient);
-F('cliIn').addEventListener('change', () => { if (F('cliIn').dataset.cid) return; const f = findClient(val('cliIn')); if (f) fillClient(f[1], true); else if (val('cliIn')) { F('clientNom').value = val('cliIn'); $('#cliState').textContent = 'nouveau client, il sera ajouté au carnet'; } });
+F('cliIn').addEventListener('change', () => { if (F('cliIn').dataset.cid) return; const f = findClient(val('cliIn')); if (f) fillClient(f[1], true); else if (val('cliIn')) { F('clientNom').value = val('cliIn'); mailForClient(val('cliIn')); $('#cliState').textContent = 'nouveau client, il sera ajouté au carnet'; } });
 
 F('clientNom').addEventListener('change', () => {
   if (F('clientNom').dataset.cid) return;
-  const f = findClient(val('clientNom')); if (!f) { if (val('clientNom')) $('#cliState').textContent = 'site inconnu : il sera ajouté à la base'; return; }
+  const f = findClient(val('clientNom')); if (!f) { mailForClient(val('clientNom')); if (val('clientNom')) $('#cliState').textContent = 'site inconnu : il sera ajouté à la base'; return; }
   fillClient(f[1], true); $('#autoMsg').className = 'hint ok'; $('#autoMsg').textContent = 'Site trouvé dans la base : ' + f[1].nom + (f[1].numClient ? ' (n° ' + f[1].numClient + ')' : '') + '.';
 });
 F('numClient').addEventListener('change', () => {
@@ -1019,25 +1072,111 @@ async function getTemplate() { if (!template && window.PV_TEMPLATE_B64) { const 
   if (!template) { const r = await fetch('modele.pdf'); if (!r.ok) throw new Error('modèle PDF introuvable'); template = new Uint8Array(await r.arrayBuffer()); } return template; }
 function collect() {
   const radio = n => ($('input[name=' + n + ']:checked') || {}).value || '';
-  return { pvNum: val('pvNum'), datePV: val('datePV'), bls: bls.slice(), clientNom: val('clientNom'), rue: val('rue'), cpVille: val('cpVille'), numClient: val('numClient'),
+  return { email: val('email'), pvNum: val('pvNum'), datePV: val('datePV'), bls: bls.slice(), clientNom: val('clientNom'), rue: val('rue'), cpVille: val('cpVille'), numClient: val('numClient'),
     dateLivraison: frDate(val('dateLivraison')), commande: val('commande'), soussigne: val('soussigne'), fonction: val('fonction'), dateMes: frDate(val('dateMes')),
     garantie: radio('garantie'), contrat: radio('contrat'), preventif: F('preventif').checked, curatif: F('curatif').checked, duree: val('duree'),
     etat: radio('etat'), reserve1: radio('etat') === 'reserves' ? val('reserve1') : '', reserve2: radio('etat') === 'reserves' ? val('reserve2') : '',
     nomNK: val('nomNK'), nomAcheteur: val('nomAcheteur'), appareils: rows.filter(r => r.designation || r.serie).map(r => ({...r})), flatten: F('flatten').checked };
 }
-F('genBtn').onclick = async () => {
-  const d = collect();
-  if (!d.clientNom) return barMsg('Indique au moins le client.', 'err');
-  if (!d.bls.length) return barMsg('Ajoute au moins un N° de BL.', 'err');
-  if (!d.pvNum) return barMsg('Le N° de PV est vide.', 'err');
+// Produit le PDF et l'enregistre dans l'historique. Si rien n'a changé depuis le dernier PV, on reprend le même : pas de deuxième numéro.
+async function buildPv() {
+  const d = collect(), sigs = { sigNK: pads.padNK.get(), sigAcheteur: pads.padAch.get() };
+  const { pvNum, email, ...reste } = d, key = JSON.stringify([reste, sigs]);
+  if (lastPdf && lastPdf.key === key && !pvManual) return lastPdf;
+  const stop = t => { barMsg(t, 'err'); return null; };
+  if (!d.clientNom) return stop('Indique au moins le client.');
+  if (!d.bls.length) return stop('Ajoute au moins un N° de BL.');
+  if (!d.pvNum) return stop('Le N° de PV est vide.');
   barMsg('Génération du PDF…');
   let bytes;
-  try { bytes = await fillPV(PDFLib, await getTemplate(), {...d, sigNK: pads.padNK.get(), sigAcheteur: pads.padAch.get()}); }
-  catch (e) { return barMsg('Échec de la génération : ' + (e.message || e), 'err'); }
-  lastPdf = { bytes, name: ('PV_' + d.pvNum + '_' + d.clientNom).replace(/[^\wÀ-ÿ -]+/g,'').replace(/\s+/g,'_').slice(0,120) + '.pdf' };
-  await offerDownload();
-  try { await persist(d); } catch (e) { barMsg('PDF prêt, mais le carnet n’a pas pu être mis à jour (' + (e.code || e.message) + ').', 'err'); }
+  try { bytes = await fillPV(PDFLib, await getTemplate(), {...d, ...sigs}); }
+  catch (e) { return stop('Échec de la génération : ' + (e.message || e)); }
+  lastPdf = { bytes, key, d, signed: !!sigs.sigAcheteur, name: ('PV_' + d.pvNum + '_' + d.clientNom).replace(/[^\wÀ-ÿ -]+/g,'').replace(/\s+/g,'_').slice(0,120) + '.pdf' };
+  try { await persist(d); lastPdf.warn = ''; } catch (e) { lastPdf.warn = 'PDF prêt, mais le carnet n’a pas pu être mis à jour (' + (e.code || e.message) + ').'; }
+  return lastPdf;
+}
+let building = false;
+const once = fn => async () => { if (building) return; building = true; try { await fn(); } finally { building = false; } };
+F('genBtn').onclick = once(async () => { const p = await buildPv(); if (!p) return; await offerDownload(); if (p.warn) barMsg(p.warn, 'err'); });
+
+/* ---------- Envoi du PV par mail ---------- */
+// L'appli n'envoie rien elle-même : elle prépare le mail, et c'est toi qui l'envoies depuis Outlook.
+// PC : fichier .eml « brouillon » (destinataire, objet, message, PDF joint) à ouvrir dans Outlook.
+// Téléphone : partage du PDF vers Outlook ; iOS et Android ne laissent pas remplir le destinataire, on copie donc l'adresse.
+let leavingToMail = false;
+const splitMails = v => String(v || '').split(/[;,\s]+/).filter(Boolean);
+const mailOk = v => /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(v);
+const pdfFile = p => new File([p.bytes], p.name, { type: 'application/pdf' });
+const byShare = p => { try { return matchMedia('(pointer:coarse)').matches && !!navigator.canShare && navigator.canShare({ files: [pdfFile(p)] }); } catch (e) { return false; } };
+const b64 = u8 => { let o = ''; for (let i = 0; i < u8.length; i += 0x8000) o += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(o); };
+const b64utf = t => b64(new TextEncoder().encode(t));
+const fold = t => t.replace(/.{76}(?=.)/g, '$&\r\n');
+function encHeader(t) { // objet avec accents : morceaux de 75 caractères au plus, sans couper une lettre (RFC 2047)
+  t = t.replace(/[\r\n]+/g, ' ');
+  if (/^[\x20-\x7e]*$/.test(t) && t.length < 60) return t;
+  const out = []; let cur = '';
+  for (const ch of t) { if (new TextEncoder().encode(cur + ch).length > 42) { out.push(cur); cur = ''; } cur += ch; }
+  out.push(cur); return out.map(x => '=?UTF-8?B?' + b64utf(x) + '?=').join('\r\n ');
+}
+// Fichier entièrement en ASCII : le nouvel Outlook ouvre mal les brouillons .eml contenant des accents bruts.
+function makeEml(p, m) {
+  const sep = '----=_PV_' + Date.now().toString(36) + Math.random().toString(36).slice(2);
+  const nom = p.name.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '');
+  const html = '<html><body style="font-family:Calibri,Arial,sans-serif;font-size:11pt">' + esc(m.body).replace(/\r?\n/g, '<br>') + '</body></html>';
+  return ['X-Unsent: 1', 'To: ' + m.to.join(', '), ...(m.cc.length ? ['Cc: ' + m.cc.join(', ')] : []), 'Subject: ' + encHeader(m.sub), 'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="' + sep + '"', '', '--' + sep,
+    'Content-Type: text/html; charset="utf-8"', 'Content-Transfer-Encoding: base64', '', fold(b64utf(html)), '--' + sep,
+    'Content-Type: application/pdf; name="' + nom + '"', 'Content-Transfer-Encoding: base64', 'Content-Disposition: attachment; filename="' + nom + '"', '', fold(b64(p.bytes)), '--' + sep + '--', ''].join('\r\n');
+}
+const mMsg = (t, cls) => { F('mMsg').textContent = t; F('mMsg').className = 'hint ' + (cls || ''); };
+let mailPv = null;
+F('mailBtn').onclick = once(async () => {
+  const p = await buildPv(); if (!p) return; mailPv = p; const d = p.d;
+  F('mTo').value = val('email'); F('mCc').value = setting('adv') || ''; F('mFile').textContent = p.name; F('mSign').hidden = p.signed;
+  F('mSub').value = 'PV de mise en service n° ' + d.pvNum + ' - ' + d.clientNom;
+  F('mBody').value = 'Bonjour,\n\nVeuillez trouver ci-joint le procès-verbal de mise en service n° ' + d.pvNum + ' du matériel installé' + (d.dateMes ? ' le ' + d.dateMes : '') + ' à l’établissement ' + d.clientNom + ' (' + d.bls.join(', ') + ').\n\n'
+    + (p.signed ? '' : 'Merci de nous le retourner signé.\n\n') + 'Cordialement,\n' + (d.nomNK ? d.nomNK + '\n' : '') + 'Nihon Kohden France';
+  const sh = byShare(p);
+  F('mSend').textContent = sh ? 'Partager vers Outlook' : 'Préparer le mail Outlook'; F('mPlain').hidden = sh;
+  F('mHelp').textContent = sh ? 'Choisis Outlook dans la liste, puis fais un appui long dans « À » et Coller : les adresses (client, et ADV si tu l’as indiquée) sont copiées automatiquement.' : 'Un fichier mail se télécharge. Ouvre-le : le message s’affiche dans Outlook avec le PDF joint, il ne reste qu’à cliquer sur Envoyer.';
+  mMsg(p.warn || '', 'err'); barMsg('PV ' + d.pvNum + ' prêt à envoyer.', 'ok');
+  F('mailDlg').showModal(); F('mailDlg').scrollTop = 0; F(val('mTo') ? 'mailT' : 'mTo').focus();
+});
+function readMail() {
+  const to = splitMails(val('mTo')), cc = splitMails(val('mCc')), bad = to.concat(cc).find(x => !mailOk(x));
+  if (!to.length) { mMsg('Indique l’adresse mail du client.', 'err'); F('mTo').focus(); return null; }
+  if (bad) { mMsg('Adresse mail incorrecte : ' + bad, 'err'); return null; }
+  return { to, cc, sub: val('mSub'), body: F('mBody').value };
+}
+async function rememberMail(m) { // l'adresse corrigée au moment de l'envoi est gardée dans la fiche du client
+  const d = mailPv.d, adr = m.to.join('; ');
+  if (norm(val('clientNom')) === norm(d.clientNom)) { F('email').value = adr; F('email').dataset.cli = norm(d.clientNom); }
+  if (!F('memCli').checked) return;
+  const f = findClient(d.clientNom, d.numClient);
+  if (f && f[1].email !== adr) { try { await put('clients', f[0], {...f[1], email: adr}); renderClients(); } catch (e) {} }
+}
+F('mSend').onclick = async () => {
+  const m = readMail(); if (!m) return; const p = mailPv;
+  if (byShare(p)) { // le partage doit partir directement du clic : rien d'asynchrone avant
+    let copie = Promise.resolve(false); try { copie = navigator.clipboard.writeText(m.to.concat(m.cc).join('; ')).then(() => true, () => false); } catch (e) {}
+    try { await navigator.share({ files: [pdfFile(p)], title: m.sub, text: m.body }); mMsg('PV transmis. Vérifie dans Outlook que le mail est bien parti.', 'ok'); }
+    catch (e) { if (e && e.name === 'AbortError') mMsg('Partage annulé.'); else mMsg('Partage impossible (' + (e && (e.message || e.name) || 'erreur') + '). Utilise « Générer le PV » puis joins le PDF à la main.', 'err'); }
+    if (!(await copie)) F('mHelp').textContent = 'L’adresse n’a pas pu être copiée. À saisir dans « À » : ' + m.to.concat(m.cc).join('; ');
+  } else {
+    try { await saveFile(p.name.replace(/\.pdf$/, '.eml'), new Blob([makeEml(p, m)], { type: 'message/rfc822' })); mMsg('Mail téléchargé. Ouvre le fichier .eml, vérifie, puis clique sur Envoyer dans Outlook.', 'ok'); }
+    catch (e) { return mMsg('Création du mail impossible (' + (e && (e.code || e.message) || 'erreur') + ').', 'err'); }
+  }
+  await rememberMail(m);
 };
+F('mPlain').onclick = async () => { // secours si Outlook n'ouvre pas le .eml en brouillon
+  const m = readMail(); if (!m) return;
+  try { await saveFile(mailPv.name, new Blob([mailPv.bytes], { type: 'application/pdf' })); } catch (e) { return mMsg('Téléchargement du PDF impossible.', 'err'); }
+  const q = 'subject=' + encodeURIComponent(m.sub) + (m.cc.length ? '&cc=' + m.cc.map(encodeURIComponent).join(',') : '') + '&body=' + encodeURIComponent(m.body.replace(/\r?\n/g, '\r\n'));
+  const a = document.createElement('a'); a.href = 'mailto:' + m.to.map(encodeURIComponent).join(',') + '?' + q;
+  leavingToMail = true; setTimeout(() => { leavingToMail = false; }, 1500); document.body.appendChild(a); a.click(); a.remove();
+  mMsg('PDF téléchargé et mail ouvert : glisse le PDF dans le mail avant de l’envoyer.', 'ok'); await rememberMail(m);
+};
+F('mClose').onclick = () => F('mailDlg').close();
 async function saveFile(name, blob) {
   const dl = window.claude && claude.use ? await claude.use('downloads') : null;
   if (dl) return dl.save({ filename: name, data: blob });
@@ -1054,6 +1193,7 @@ async function persist(d) {
   if (F('memCli').checked) {
     cid = f ? f[0] : newId('c');
     const c = { ...(f ? f[1] : {}), nom: d.clientNom, rue: d.rue, cpVille: d.cpVille, numClient: d.numClient, acheteur: val('acheteur'), fonction: val('fonctionAch') };
+    if (d.email) c.email = d.email;
     if (!f || JSON.stringify(f[1]) !== JSON.stringify({...f[1], ...c})) await put('clients', cid, c);
   } else if (f) cid = f[0];
   for (const b of d.bls) {
@@ -1073,7 +1213,7 @@ function resetForm(keepMsg) {
   $$('#v-pv input[type=radio][value=""],#v-pv input[name=etat][value=ok]').forEach(i => i.checked = true);
   ['preventif','curatif'].forEach(k => F(k).checked = false); F('resBox').hidden = true;
   bls = []; rows = []; pvManual = false;
-  F('cliIn').dataset.cid = F('clientNom').dataset.cid = '';
+  F('cliIn').dataset.cid = F('clientNom').dataset.cid = F('email').dataset.cli = '';
   F('datePV').value = today(); F('dateMes').value = today(); F('nomNK').value = setting('nom') || '';
   pads.padNK.clear(); pads.padAch.clear(); $('#cliState').textContent = '';
   $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = 'Tape un ou plusieurs BL (Entrée ou virgule entre chaque) et choisis le client : le reste se remplit depuis le carnet.';
@@ -1083,12 +1223,13 @@ F('resetBtn').onclick = () => resetForm();
 function loadPv(p) {
   resetForm(true);
   const set = (k, v) => { if (v != null) F(k).value = v; };
-  ['clientNom','rue','cpVille','numClient','commande','soussigne','fonction','duree','reserve1','reserve2','nomNK','nomAcheteur'].forEach(k => set(k, p[k]));
+  ['email','clientNom','rue','cpVille','numClient','commande','soussigne','fonction','duree','reserve1','reserve2','nomNK','nomAcheteur'].forEach(k => set(k, p[k]));
   set('dateLivraison', toIso(p.dateLivraison)); set('dateMes', toIso(p.dateMes)); F('cliIn').value = p.clientNom || '';
   [['garantie', p.garantie], ['contrat', p.contrat], ['etat', p.etat || 'ok']].forEach(([n, v]) => { const r = $('input[name=' + n + '][value="' + (v || '') + '"]'); if (r) r.checked = true; });
   F('preventif').checked = !!p.preventif; F('curatif').checked = !!p.curatif; F('resBox').hidden = p.etat !== 'reserves';
   bls = (p.bls || []).slice(); rows = (p.appareils || []).map(a => ({...a}));
-  const f = findClient(p.clientNom, p.numClient); if (f) { F('acheteur').value = f[1].acheteur || ''; F('fonctionAch').value = f[1].fonction || ''; }
+  const f = findClient(p.clientNom, p.numClient); F('email').dataset.cli = norm(p.clientNom);
+  if (f) { if (!val('email')) F('email').value = f[1].email || ''; F('acheteur').value = f[1].acheteur || ''; F('fonctionAch').value = f[1].fonction || ''; }
   refreshPvNum(); renderChips(); renderRows();
   $('nav button[data-v=pv]').click(); barMsg('PV ' + p.pvNum + ' rechargé : nouveau numéro attribué, signatures à refaire.');
 }
@@ -1102,7 +1243,7 @@ function renderClients() {
   const list = Object.entries(S.clients).filter(([, c]) => (!todo || sansAdr(c)) && (!q || norm(Object.values(c).join(' ')).includes(q))).sort((a, b) => (a[1].nom || '').localeCompare(b[1].nom || ''));
   const nTodo = Object.values(S.clients).filter(sansAdr).length;
   $('#cliN').textContent = Object.keys(S.clients).length + ' client(s)' + (nTodo ? ', dont ' + nTodo + ' sans adresse' : '') + (q || todo ? ' · ' + list.length + ' affiché(s)' : '');
-  $('#cliTab tbody').innerHTML = list.length ? list.map(([id, c]) => '<tr data-id="' + esc(id) + '" style="cursor:pointer"><td><b>' + esc(c.nom) + '</b>' + (c.payeur || c.secteur ? '<br><small>' + esc([c.payeur && 'facturé : ' + c.payeur, c.secteur].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td>' + (sansAdr(c) ? '<span class="todo">à compléter</span>' + (c.rue || c.cpVille ? ' ' + esc([c.rue, c.cpVille].filter(Boolean).join(', ')) : '') : esc([c.rue, c.cpVille].filter(Boolean).join(', '))) + '</td><td>' + esc(c.numClient) + '</td><td>' + esc([c.acheteur, c.fonction].filter(Boolean).join(' · ')) + '</td></tr>').join('')
+  $('#cliTab tbody').innerHTML = list.length ? list.map(([id, c]) => '<tr data-id="' + esc(id) + '" style="cursor:pointer"><td><b>' + esc(c.nom) + '</b>' + (c.payeur || c.secteur ? '<br><small>' + esc([c.payeur && 'facturé : ' + c.payeur, c.secteur].filter(Boolean).join(' · ')) + '</small>' : '') + '</td><td>' + (sansAdr(c) ? '<span class="todo">à compléter</span>' + (c.rue || c.cpVille ? ' ' + esc([c.rue, c.cpVille].filter(Boolean).join(', ')) : '') : esc([c.rue, c.cpVille].filter(Boolean).join(', '))) + '</td><td>' + esc(c.numClient) + '</td><td>' + esc([c.acheteur, c.fonction].filter(Boolean).join(' · ')) + (c.email ? '<br><small>' + esc(c.email) + '</small>' : '') + '</td></tr>').join('')
     : '<tr><td colspan="4" class="empty">Aucun client pour l’instant. Clique sur « Nouveau client », ou génère un PV : le client sera ajouté automatiquement.</td></tr>';
   $$('#cliTab tbody tr[data-id]').forEach(tr => tr.onclick = () => openCli(tr.dataset.id));
   $('#cliList').innerHTML = Object.values(S.clients).map(c => '<option value="' + esc(c.nom + (c.numClient ? ' — n° ' + c.numClient : '')) + '">' + esc(c.cpVille || '') + '</option>').join('');
@@ -1158,6 +1299,7 @@ const COLS = { // du plus précis au plus vague : libellés courants, libellés 
   rue: ['rueetnumero','rueetn','rue','adresse','adresse1','adresseclient','adressepostale','adressefacturation','voie','numeroetrue','street','strasse','stras'],
   cp: ['cp','codepostal','codepostalville2','cpostal','postalcode','postcode','zip','zipcode','pstlz'], ville: ['ville','localite','commune','city','ort01'], cpVille: ['cpville','codepostalville'],
   numClient: ['nclient','numclient','numeroclient','numerodeclient','codeclient','noclient','cdeclient','ndeclient','numerodecompte','compteclient','ncompte','payeur','npayeur','debiteur','ndebiteur','numerodebiteur','clientfactureno','receptionnairemarch','receptionnairemarchandises','receptionnaire','donneurdordre','shiptoparty','soldtoparty','customer','kunnr','kunag','client'],
+  email: ['email','mail','adressemail','adresseemail','courriel','emailcontact','emailclient','mailclient','emailaddress'],
   acheteur: ['acheteur','nomacheteur','interlocuteur','contact','personneacontacter','nomdelinterlocuteur','contactperson'], fonction: ['fonction','fonctionacheteur','fonctioninterlocuteur'],
   commande: ['ncommande','numcommande','numerodecommande','numerocommande','nocommande','commande','cdesap','cde','documentdereference','docref','commandesap','salesorder','vgbel','commandeclient','referenceclient','refclient','purchaseorder','bstkd'],
   dateLivraison: ['datelivraison','datedelivraison','datesortiemarchreelle','datesortiemarchandisesreelle','datesortiemarch','datesortiemarchandises','datelivraisonprevue','actualgimovementdate','deliverydate','wadatist','lfdat'],
@@ -1191,7 +1333,7 @@ F('impFile').onchange = async e => {
     if (hmap.nom != null && hmap.nom === hmap.numClient) { const vals = data.slice(0, 50).map(r => String(r[hmap.nom] ?? '').trim()).filter(Boolean); if (vals.length && vals.filter(v => /^\d+$/.test(v)).length > vals.length / 2) delete hmap.nom; else delete hmap.numClient; }
     if (!data.length) throw new Error('fichier vide');
     const g = (r, k) => { if (hmap[k] == null) return ''; const v = r[hmap[k]]; if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth()+1).padStart(2,'0') + '-' + String(v.getDate()).padStart(2,'0'); return String(v ?? '').trim(); };
-    const seen = Object.keys(hmap).map(k => ({bl:'N° BL',nom:'client',rue:'rue',cp:'CP',ville:'ville',cpVille:'CP ville',numClient:'N° client',acheteur:'acheteur',fonction:'fonction',commande:'commande',dateLivraison:'date livraison',designation:'désignation',serie:'N° série',service:'service'}[k])).join(', ');
+    const seen = Object.keys(hmap).map(k => ({bl:'N° BL',nom:'client',rue:'rue',cp:'CP',ville:'ville',cpVille:'CP ville',numClient:'N° client',acheteur:'acheteur',email:'e-mail',fonction:'fonction',commande:'commande',dateLivraison:'date livraison',designation:'désignation',serie:'N° série',service:'service'}[k])).join(', ');
     const cliTouched = {}, blTouched = {}; let n = 0, nNew = 0;
     // index pour retrouver vite un client existant : par n° client d'abord, sinon par nom
     const byNum = new Map(), byNom = new Map();
@@ -1208,7 +1350,7 @@ F('impFile').onchange = async e => {
         const c = {...(S.clients[cid] || {})}; if (nom) c.nom = nom; if (!c.nom) c.nom = 'Client n° ' + num;
         let cpv = g(r, 'cpVille');
         if (!cpv) { const cp = cpPad(g(r, 'cp')); let ville = g(r, 'ville'); if (cp && !ville) { const vs = villesDuCp(cp); if (vs.length === 1) ville = vs[0]; } cpv = [cp, ville].filter(Boolean).join(' '); }
-        [['rue', g(r, 'rue')], ['cpVille', cpv], ['numClient', num], ['acheteur', g(r, 'acheteur')], ['fonction', g(r, 'fonction')]].forEach(([k, v]) => { if (v) c[k] = v; });
+        [['rue', g(r, 'rue')], ['cpVille', cpv], ['numClient', num], ['acheteur', g(r, 'acheteur')], ['email', g(r, 'email')], ['fonction', g(r, 'fonction')]].forEach(([k, v]) => { if (v) c[k] = v; });
         S.clients[cid] = c; cliTouched[cid] = 1;
         if (c.numClient) byNum.set(numKey(c.numClient), cid); byNom.set(norm(c.nom), cid);
       }
@@ -1336,7 +1478,7 @@ F('expBtn').onclick = async () => {
   try {
     await loadXlsx();
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(S.clients).map(c => ({ 'Client': c.nom, 'Rue': c.rue, 'CP Ville': c.cpVille, 'N° client': c.numClient, 'Acheteur': c.acheteur, 'Fonction': c.fonction, 'Client facturé': c.payeur || '', 'Secteur': c.secteur || '' }))), 'Clients');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(Object.values(S.clients).map(c => ({ 'Client': c.nom, 'Rue': c.rue, 'CP Ville': c.cpVille, 'N° client': c.numClient, 'Acheteur': c.acheteur, 'Fonction': c.fonction, 'E-mail': c.email || '', 'Client facturé': c.payeur || '', 'Secteur': c.secteur || '' }))), 'Clients');
     const rowsX = []; Object.values(S.bls).forEach(b => { const ap = b.appareils && b.appareils.length ? b.appareils : [{}]; ap.forEach(a => rowsX.push({ 'N° BL': b.num, 'Client': (S.clients[b.clientId] || {}).nom || b.clientNom, 'N° commande': b.commande, 'Date livraison': frDate(b.dateLivraison), 'Désignation': a.designation, 'N° série': a.serie, 'Service': a.service })); });
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rowsX), 'BL');
     const out = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
@@ -1355,7 +1497,7 @@ const FILE_COLLS = ['clients', 'bls', 'pvs'];
 const splitCp = v => { const m = /^\s*(\d{5})\s*(.*)$/.exec(v || ''); return m ? [m[1], m[2].trim()] : ['', String(v || '').trim()]; };
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS clients (id TEXT PRIMARY KEY, nom_site TEXT NOT NULL, num_client TEXT, rue TEXT, code_postal TEXT, ville TEXT,
-  contact TEXT, fonction_contact TEXT, modifie_le TEXT, client_facture TEXT, secteur TEXT);
+  contact TEXT, fonction_contact TEXT, modifie_le TEXT, client_facture TEXT, secteur TEXT, email TEXT);
 CREATE INDEX IF NOT EXISTS clients_nom ON clients(nom_site);
 CREATE INDEX IF NOT EXISTS clients_num ON clients(num_client);
 CREATE TABLE IF NOT EXISTS livraisons (id TEXT PRIMARY KEY, num_bl TEXT, client_id TEXT, client_nom TEXT, commande TEXT, date_livraison TEXT, appareils_json TEXT, modifie_le TEXT);
@@ -1365,8 +1507,8 @@ async function dbBytesFromS() {
   const SQL = await sqlLib(), db = new SQL.Database(); db.run(SCHEMA);
   const now = new Date().toISOString();
   db.run('BEGIN');
-  let st = db.prepare('INSERT INTO clients VALUES (?,?,?,?,?,?,?,?,?,?,?)');
-  for (const [id, c] of Object.entries(S.clients)) { const [cp, ville] = splitCp(c.cpVille); st.run([id, c.nom || '', c.numClient || '', c.rue || '', cp, ville, c.acheteur || '', c.fonction || '', c.maj || now, c.payeur || '', c.secteur || '']); }
+  let st = db.prepare('INSERT INTO clients VALUES (?,?,?,?,?,?,?,?,?,?,?,?)');
+  for (const [id, c] of Object.entries(S.clients)) { const [cp, ville] = splitCp(c.cpVille); st.run([id, c.nom || '', c.numClient || '', c.rue || '', cp, ville, c.acheteur || '', c.fonction || '', c.maj || now, c.payeur || '', c.secteur || '', c.email || '']); }
   st.free(); st = db.prepare('INSERT INTO livraisons VALUES (?,?,?,?,?,?,?,?)');
   for (const [id, b] of Object.entries(S.bls)) st.run([id, b.num || '', b.clientId || '', b.clientNom || '', b.commande || '', b.dateLivraison || '', JSON.stringify(b.appareils || []), b.maj || now]);
   st.free(); st = db.prepare('INSERT INTO pv VALUES (?,?,?,?,?,?,?)');
@@ -1381,7 +1523,7 @@ async function sFromDbBytes(bytes) {
   const rows = q => { const r = []; let st; try { st = db.prepare(q); } catch (e) { return r; } while (st.step()) r.push(st.getAsObject()); st.free(); return r; };
   const t = rows("SELECT name FROM sqlite_master WHERE type='table' AND name='clients'");
   if (!t.length) { db.close(); throw new Error('ce fichier n’est pas une base du générateur de PV'); }
-  rows('SELECT * FROM clients').forEach(r => { out.clients[r.id] = { nom: r.nom_site || '', numClient: r.num_client || '', rue: r.rue || '', cpVille: [r.code_postal, r.ville].filter(Boolean).join(' '), acheteur: r.contact || '', fonction: r.fonction_contact || '', maj: r.modifie_le || '' }; if (r.client_facture) out.clients[r.id].payeur = r.client_facture; if (r.secteur) out.clients[r.id].secteur = r.secteur; });
+  rows('SELECT * FROM clients').forEach(r => { out.clients[r.id] = { nom: r.nom_site || '', numClient: r.num_client || '', rue: r.rue || '', cpVille: [r.code_postal, r.ville].filter(Boolean).join(' '), acheteur: r.contact || '', fonction: r.fonction_contact || '', maj: r.modifie_le || '' }; if (r.client_facture) out.clients[r.id].payeur = r.client_facture; if (r.secteur) out.clients[r.id].secteur = r.secteur; if (r.email) out.clients[r.id].email = r.email; });
   rows('SELECT * FROM livraisons').forEach(r => { let ap = []; try { ap = JSON.parse(r.appareils_json || '[]'); } catch (e) {} out.bls[r.id] = { num: r.num_bl, clientId: r.client_id, clientNom: r.client_nom, commande: r.commande, dateLivraison: r.date_livraison, appareils: ap, maj: r.modifie_le || '' }; });
   rows('SELECT * FROM pv').forEach(r => { try { out.pvs[r.id] = JSON.parse(r.donnees_json); } catch (e) {} });
   db.close(); return out;
@@ -1481,7 +1623,7 @@ async function initFile() {
   fileUi();
   if (FS_OK && fileH && !fileLoaded) syncEl.textContent = 'Clique sur « Reconnecter le fichier base » (onglet Base clients) pour relier ta base.';
 }
-window.addEventListener('beforeunload', e => { if (fileDirty && !(FS_OK && fileH && fileLoaded)) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (fileDirty && !leavingToMail && !(FS_OK && fileH && fileLoaded)) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- Sauvegarde de la base dans un fichier ---------- */
 F('bakBtn').onclick = async () => {
@@ -1526,8 +1668,8 @@ F('restFile').onchange = async e => {
 };
 
 /* ---------- Réglages ---------- */
-function applySettings() { F('setNom').value = setting('nom') || ''; F('setFmt').value = setting('fmt') || 'date'; if (!val('nomNK')) F('nomNK').value = setting('nom') || ''; F('useSig').hidden = !setting('sig'); }
-F('saveSet').onclick = async () => { await put('settings', 'main', {...(S.settings.main || {}), nom: val('setNom'), fmt: F('setFmt').value}); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Réglages enregistrés.'; F('nomNK').value = val('setNom'); refreshPvNum(); };
+function applySettings() { F('setNom').value = setting('nom') || ''; F('setFmt').value = setting('fmt') || 'date'; F('setAdv').value = setting('adv') || ''; if (!val('nomNK')) F('nomNK').value = setting('nom') || ''; F('useSig').hidden = !setting('sig'); }
+F('saveSet').onclick = async () => { await put('settings', 'main', {...(S.settings.main || {}), nom: val('setNom'), fmt: F('setFmt').value, adv: val('setAdv')}); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Réglages enregistrés.'; F('nomNK').value = val('setNom'); refreshPvNum(); };
 F('delSig').onclick = async () => { const m = {...(S.settings.main || {})}; delete m.sig; await put('settings', 'main', m); applySettings(); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Signature oubliée.'; };
 
 resetForm(); renderAll(); applySettings();
