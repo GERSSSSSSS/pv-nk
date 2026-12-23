@@ -245,7 +245,7 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
   <div class="grid">
     <label>Ton nom (signataire Nihon Kohden)<input id="setNom" placeholder="NOM Prénom"></label>
     <label>Format du N° de PV<select id="setFmt"><option value="date">Date du PV (AAAAMMJJ)</option><option value="dateSeq">Date + compteur (AAAAMMJJ-1)</option></select></label>
-    <label>E-mail de l’ADV, en copie des PV envoyés (facultatif)<input id="setAdv" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="vide = pas de copie"></label>
+    <label>E-mail de l’ADV, en copie de chaque PV envoyé<input id="setAdv" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="vide = pas de copie"></label>
   </div>
   <div class="row"><button class="b p" id="saveSet">Enregistrer</button><button class="b d" id="delSig">Oublier ma signature</button></div>
   <p class="hint" id="setMsg"></p>
@@ -797,6 +797,8 @@ async function writeMany(ops, fromFile) { const now = new Date().toISOString(); 
 const put = (c, id, obj) => writeMany([[c, id, obj]]);
 const del = (c, id) => writeMany([[c, id, null]]);
 const setting = k => (S.settings.main || {})[k];
+const ADV_DEFAUT = 'adv@nkfrance.fr'; // en copie de chaque PV envoyé ; modifiable dans Réglages
+const advMail = () => setting('adv') || (setting('advVide') ? '' : ADV_DEFAUT); // advVide : case effacée volontairement dans Réglages
 const syncEl = $('#sync');
 const countTxt = () => Object.keys(S.clients).length + ' clients, ' + Object.keys(S.bls).length + ' BL, ' + Object.keys(S.pvs).length + ' PV';
 let STORE_READY = false;
@@ -1172,13 +1174,13 @@ const mMsg = (t, cls) => { F('mMsg').textContent = t; F('mMsg').className = 'hin
 let mailPv = null;
 F('mailBtn').onclick = once(async () => {
   const p = await buildPv(); if (!p) return; mailPv = p; const d = p.d;
-  F('mTo').value = val('email'); F('mCc').value = setting('adv') || ''; F('mFile').textContent = p.name; F('mSign').hidden = p.signed;
+  F('mTo').value = val('email'); F('mCc').value = advMail(); F('mFile').textContent = p.name; F('mSign').hidden = p.signed;
   F('mSub').value = 'PV de mise en service n° ' + d.pvNum + ' - ' + d.clientNom;
   F('mBody').value = 'Bonjour,\n\nVeuillez trouver ci-joint le procès-verbal de mise en service n° ' + d.pvNum + ' du matériel installé' + (d.dateMes ? ' le ' + d.dateMes : '') + ' à l’établissement ' + d.clientNom + ' (' + d.bls.join(', ') + ').\n\n'
     + (p.signed ? '' : 'Merci de nous le retourner signé.\n\n') + 'Cordialement,\n' + (d.nomNK ? d.nomNK + '\n' : '') + 'Nihon Kohden France';
   const sh = byShare(p);
   F('mSend').textContent = sh ? 'Partager vers Outlook' : 'Préparer le mail Outlook'; F('mPlain').hidden = sh;
-  F('mHelp').textContent = sh ? 'Choisis Outlook dans la liste, puis fais un appui long dans « À » et Coller : les adresses (client, et ADV si tu l’as indiquée) sont copiées automatiquement.' : 'Un fichier mail se télécharge. Ouvre-le : le message s’affiche dans Outlook avec le PDF joint, il ne reste qu’à cliquer sur Envoyer.';
+  F('mHelp').textContent = sh ? 'Choisis Outlook dans la liste, puis fais un appui long dans « À » et Coller : les adresses du client et de l’ADV sont copiées automatiquement.' : 'Un fichier mail se télécharge. Ouvre-le : le message s’affiche dans Outlook avec le PDF joint, il ne reste qu’à cliquer sur Envoyer.';
   mMsg(p.warn || '', 'err'); barMsg('PV ' + d.pvNum + ' prêt à envoyer.', 'ok');
   F('mailDlg').showModal(); F('mailDlg').scrollTop = 0; F(val('mTo') ? 'mailT' : 'mTo').focus();
 });
@@ -1710,8 +1712,8 @@ F('restFile').onchange = async e => {
 };
 
 /* ---------- Réglages ---------- */
-function applySettings() { F('setNom').value = setting('nom') || ''; F('setFmt').value = setting('fmt') || 'date'; F('setAdv').value = setting('adv') || ''; if (!val('nomNK')) F('nomNK').value = setting('nom') || ''; F('useSig').hidden = !setting('sig'); }
-F('saveSet').onclick = async () => { await put('settings', 'main', {...(S.settings.main || {}), nom: val('setNom'), fmt: F('setFmt').value, adv: val('setAdv')}); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Réglages enregistrés.'; F('nomNK').value = val('setNom'); refreshPvNum(); };
+function applySettings() { F('setNom').value = setting('nom') || ''; F('setFmt').value = setting('fmt') || 'date'; F('setAdv').value = advMail(); if (!val('nomNK')) F('nomNK').value = setting('nom') || ''; F('useSig').hidden = !setting('sig'); }
+F('saveSet').onclick = async () => { await put('settings', 'main', {...(S.settings.main || {}), nom: val('setNom'), fmt: F('setFmt').value, adv: val('setAdv'), advVide: !val('setAdv')}); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Réglages enregistrés.'; F('nomNK').value = val('setNom'); refreshPvNum(); };
 F('delSig').onclick = async () => { const m = {...(S.settings.main || {})}; delete m.sig; await put('settings', 'main', m); applySettings(); F('setMsg').className = 'hint ok'; F('setMsg').textContent = 'Signature oubliée.'; };
 
 resetForm(); renderAll(); applySettings();
