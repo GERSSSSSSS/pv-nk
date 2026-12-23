@@ -990,12 +990,22 @@ function mailForClient(nom, email) {
   el.dataset.cli = norm(nom);
 }
 F('email').addEventListener('input', () => { F('email').dataset.cli = norm(val('clientNom')); });
+// Le contact et sa fonction (partie Client) se recopient dans « Mise en service » et dans le nom du signataire.
+// Une case modifiée à la main n'est plus touchée, sauf si on change de client.
+const RECOPIE = [['acheteur', 'soussigne'], ['fonctionAch', 'fonction'], ['acheteur', 'nomAcheteur']];
+function recopieContact(force) {
+  RECOPIE.forEach(([de, vers]) => { const a = F(de), b = F(vers); if (force || !b.value || b.value === b.dataset.auto) b.value = b.dataset.auto = a.value; });
+}
+['acheteur', 'fonctionAch'].forEach(k => ['input', 'change'].forEach(e => F(k).addEventListener(e, () => recopieContact(false))));
 function fillClient(c, force) {
   const map = {clientNom: c.nom, rue: c.rue, cpVille: c.cpVille, numClient: c.numClient, acheteur: c.acheteur, fonctionAch: c.fonction};
-  for (const [k, v] of Object.entries(map)) if (v && (force || !val(k))) F(k).value = v;
-  if (c.acheteur && (force || !val('soussigne'))) F('soussigne').value = c.acheteur;
-  if (c.fonction && (force || !val('fonction'))) F('fonction').value = c.fonction;
-  if (c.acheteur && (force || !val('nomAcheteur'))) F('nomAcheteur').value = c.acheteur;
+  for (const [k, v] of Object.entries(map)) {
+    const el = F(k);
+    if (v && (force || !el.value.trim())) el.value = el.dataset.base = v;
+    else if (force && !v && el.value && el.value === el.dataset.base) el.value = ''; // reste du client précédent
+  }
+  const s = F('soussigne'), autre = force && !!s.dataset.cli && s.dataset.cli !== norm(c.nom);
+  s.dataset.cli = norm(c.nom); recopieContact(autre);
   if (force) mailForClient(c.nom, c.email); else if (c.email && !val('email')) mailForClient(c.nom, c.email);
   F('cliIn').value = c.nom || '';
   const manque = [!(c.rue && c.cpVille) && 'l’adresse', !c.acheteur && 'le contact'].filter(Boolean);
@@ -1244,6 +1254,7 @@ function resetForm(keepMsg) {
   ['preventif','curatif'].forEach(k => F(k).checked = false); F('sansApp').checked = true; majSansApp(); F('resBox').hidden = true;
   bls = []; rows = []; pvManual = false;
   F('cliIn').dataset.cid = F('clientNom').dataset.cid = F('email').dataset.cli = '';
+  ['soussigne','fonction','nomAcheteur','acheteur','fonctionAch','clientNom','rue','cpVille','numClient'].forEach(k => { delete F(k).dataset.auto; delete F(k).dataset.base; delete F(k).dataset.cli; });
   F('datePV').value = today(); F('dateMes').value = today(); F('nomNK').value = setting('nom') || '';
   pads.padNK.clear(); pads.padAch.clear(); $('#cliState').textContent = '';
   $('#autoMsg').className = 'hint'; $('#autoMsg').textContent = 'Tape le ou les N° de BL et choisis le client : le reste se remplit depuis la base clients.';
@@ -1260,6 +1271,7 @@ function loadPv(p) {
   bls = (p.bls || []).slice(); rows = (p.appareils || []).map(a => ({...a}));
   const f = findClient(p.clientNom, p.numClient); F('email').dataset.cli = norm(p.clientNom);
   if (f) { if (!val('email')) F('email').value = f[1].email || ''; F('acheteur').value = f[1].acheteur || ''; F('fonctionAch').value = f[1].fonction || ''; }
+  F('soussigne').dataset.cli = norm(p.clientNom); F('soussigne').dataset.auto = F('nomAcheteur').dataset.auto = val('acheteur'); F('fonction').dataset.auto = val('fonctionAch');
   refreshPvNum(); renderBlIn(); renderRows();
   $('nav button[data-v=pv]').click(); barMsg('PV ' + p.pvNum + ' rechargé : nouveau numéro attribué, signatures à refaire.');
 }
