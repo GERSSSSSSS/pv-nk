@@ -105,6 +105,16 @@ dialog h2{margin:0 0 12px;font-size:19px;color:var(--acc)}
 dialog label{margin-bottom:10px}
 #mMsg:empty{display:none}
 dialog .row{position:sticky;bottom:-18px;background:var(--bg);padding:10px 0 18px;margin-bottom:-18px}
+dialog .tel{display:none}dialog.mob .tel:not([hidden]){display:block}
+dialog:not(.mob) summary{display:none}
+dialog summary{cursor:pointer;color:var(--acc);font-size:15px;padding:8px 0;margin-bottom:6px}
+.etapes{margin:14px 0 6px;padding:0;font-size:16px;line-height:1.4}
+ol.etapes{list-style:none;counter-reset:e}
+ol.etapes li{counter-increment:e;position:relative;padding:0 0 14px 42px;min-height:42px}
+ol.etapes li::before{content:counter(e);position:absolute;left:0;top:-2px;width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;font-weight:600;display:grid;place-items:center}
+.etapes small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.cop{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+dialog.mob #mSend{flex:1 1 55%;font-size:17px;min-height:50px}
 dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
 .pj{display:flex;gap:10px;align-items:center;background:var(--pan);border-radius:8px;padding:9px 12px;font-size:14px;overflow-wrap:anywhere}
 .pj b{flex:none;background:var(--brand);color:#fff;border-radius:4px;padding:1px 7px;font-size:12px}
@@ -264,10 +274,21 @@ dialog textarea{min-height:190px;resize:vertical;line-height:1.45}
   <p class="hint err" id="mSign" style="margin:0 0 6px" hidden>L’acheteur n’a pas encore signé ce PV.</p>
   <p class="hint" id="mHelp" style="margin:0 0 12px"></p>
   <label>À<input id="mTo" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="adresse du client"></label>
+  <p class="hint tel" id="mAdv" style="margin:-4px 0 10px"></p>
+  <details id="mDet"><summary>Voir ou modifier le message</summary>
   <label>Copie (ADV)<input id="mCc" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="off" placeholder="facultatif"></label>
   <label>Objet<input id="mSub" autocomplete="off"></label>
   <label>Message<textarea id="mBody"></textarea></label>
+  </details>
   <div class="pj"><b>PDF</b><span id="mFile"></span></div>
+  <ol class="etapes tel" id="mSteps">
+    <li>Touche <b>Partager le PV</b> en bas. <small id="mCopie"></small></li>
+    <li>Dans la liste des applis, touche <b>Outlook</b>. <small>S’il n’y est pas, fais glisser la rangée d’applis jusqu’au bout, touche « Autre » et choisis-le.</small></li>
+    <li>Dans Outlook, laisse le doigt appuyé sur la case <b>À</b>, touche <b>Coller</b>, puis envoie. <small>Un seul collage suffit, et le PDF est déjà joint.</small></li>
+  </ol>
+  <div class="etapes tel" id="mFin" hidden><b>As-tu bien envoyé le mail dans Outlook&nbsp;?</b>
+    <p class="hint">L’appli ne peut pas le vérifier : regarde dans tes éléments envoyés. S’il te manque une adresse, recopie-la ici :</p>
+    <div class="cop"><button class="b s" id="mCopTo">Copier l’adresse du client</button><button class="b s" id="mCopCc">Copier l’adresse de l’ADV</button></div></div>
   <div class="row"><p class="hint" id="mMsg" role="status" style="flex-basis:100%;margin:0"></p><button class="b p" id="mSend"></button><button class="b" id="mPlain">Mail sans pièce jointe</button><button class="b" id="mClose">Fermer</button></div>
 </dialog>
 
@@ -1179,11 +1200,22 @@ F('mailBtn').onclick = once(async () => {
   F('mBody').value = 'Bonjour,\n\nVeuillez trouver ci-joint le procès-verbal de mise en service n° ' + d.pvNum + ' du matériel installé' + (d.dateMes ? ' le ' + d.dateMes : '') + ' à l’établissement ' + d.clientNom + ' (' + d.bls.join(', ') + ').\n\n'
     + (p.signed ? '' : 'Merci de nous le retourner signé.\n\n') + 'Cordialement,\n' + (d.nomNK ? d.nomNK + '\n' : '') + 'Nihon Kohden France';
   const sh = byShare(p);
-  F('mSend').textContent = sh ? 'Partager vers Outlook' : 'Préparer le mail Outlook'; F('mPlain').hidden = sh;
-  F('mHelp').textContent = sh ? 'Choisis Outlook dans la liste, puis fais un appui long dans « À » et Coller : les adresses du client et de l’ADV sont copiées automatiquement.' : 'Un fichier mail se télécharge. Ouvre-le : le message s’affiche dans Outlook avec le PDF joint, il ne reste qu’à cliquer sur Envoyer.';
+  F('mailDlg').classList.toggle('mob', sh); F('mDet').open = !sh; F('mSteps').hidden = false; F('mFin').hidden = true;
+  F('mSend').textContent = sh ? 'Partager le PV' : 'Préparer le mail Outlook'; F('mPlain').hidden = F('mHelp').hidden = sh; F('mClose').textContent = 'Fermer'; majAdv();
+  F('mHelp').textContent = 'Un fichier mail se télécharge. Ouvre-le : le message s’affiche dans Outlook avec le PDF joint, il ne reste qu’à cliquer sur Envoyer.';
   mMsg(p.warn || '', 'err'); barMsg('PV ' + d.pvNum + ' prêt à envoyer.', 'ok');
   F('mailDlg').showModal(); F('mailDlg').scrollTop = 0; F(val('mTo') ? 'mailT' : 'mTo').focus();
 });
+function majAdv() { // sur téléphone : dit en clair qui reçoit le PV et ce qui est copié
+  const cc = val('mCc');
+  F('mAdv').textContent = cc ? 'L’ADV le reçoit aussi : ' + cc : 'L’ADV n’est pas en copie de ce mail.';
+  F('mCopie').textContent = cc ? 'Les adresses du client et de l’ADV sont copiées ensemble, toutes seules.' : 'L’adresse du client est copiée toute seule.';
+  F('mCopCc').hidden = !cc;
+}
+F('mCc').addEventListener('input', majAdv);
+const copier = async (t, quoi) => { try { await navigator.clipboard.writeText(t); mMsg(quoi + ' copiée : ' + t, 'ok'); } catch (e) { mMsg('Copie impossible. À saisir à la main : ' + t, 'err'); } };
+F('mCopTo').onclick = () => copier(splitMails(val('mTo')).join('; '), 'Adresse du client');
+F('mCopCc').onclick = () => copier(splitMails(val('mCc')).join('; '), 'Adresse de l’ADV');
 function readMail() {
   const to = splitMails(val('mTo')), cc = splitMails(val('mCc')), bad = to.concat(cc).find(x => !mailOk(x));
   if (!to.length) { mMsg('Indique l’adresse mail du client.', 'err'); F('mTo').focus(); return null; }
@@ -1201,9 +1233,9 @@ F('mSend').onclick = async () => {
   const m = readMail(); if (!m) return; const p = mailPv;
   if (byShare(p)) { // le partage doit partir directement du clic : rien d'asynchrone avant
     let copie = Promise.resolve(false); try { copie = navigator.clipboard.writeText(m.to.concat(m.cc).join('; ')).then(() => true, () => false); } catch (e) {}
-    try { await navigator.share({ files: [pdfFile(p)], title: m.sub, text: m.body }); mMsg('PV transmis. Vérifie dans Outlook que le mail est bien parti.', 'ok'); }
-    catch (e) { if (e && e.name === 'AbortError') mMsg('Partage annulé.'); else mMsg('Partage impossible (' + (e && (e.message || e.name) || 'erreur') + '). Utilise « Générer le PV » puis joins le PDF à la main.', 'err'); }
-    if (!(await copie)) F('mHelp').textContent = 'L’adresse n’a pas pu être copiée. À saisir dans « À » : ' + m.to.concat(m.cc).join('; ');
+    try { await navigator.share({ files: [pdfFile(p)], title: m.sub, text: m.body }); mMsg(''); F('mSteps').hidden = true; F('mFin').hidden = false; F('mSend').textContent = 'Partager à nouveau'; F('mClose').textContent = 'Terminé'; F('mFin').scrollIntoView({ block: 'center' }); }
+    catch (e) { if (e && e.name === 'AbortError') mMsg('Partage annulé : le PV n’est pas parti. Tu peux recommencer.'); else mMsg('Partage impossible (' + (e && (e.message || e.name) || 'erreur') + '). Utilise « Générer le PV » puis joins le PDF à la main.', 'err'); }
+    if (!(await copie)) mMsg('L’adresse n’a pas pu être copiée. À saisir dans « À » : ' + m.to.concat(m.cc).join('; '), 'err');
   } else {
     try { await saveFile(p.name.replace(/\.pdf$/, '.eml'), new Blob([makeEml(p, m)], { type: 'message/rfc822' })); mMsg('Mail téléchargé. Ouvre le fichier .eml, vérifie, puis clique sur Envoyer dans Outlook.', 'ok'); }
     catch (e) { return mMsg('Création du mail impossible (' + (e && (e.code || e.message) || 'erreur') + ').', 'err'); }
